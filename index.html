@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#10182b" />
+    <title>SOULFORGE — Anime Sword RPG</title>
+    <!-- Official YouTube Playables SDK (must load before game code) -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+  </head>
+  <body>
+    <div id="game-root">
+      <canvas id="game-canvas"></canvas>
+      <div id="damage-layer" aria-hidden="true"></div>
+      <div id="ui-root"></div>
+      <div id="rotate-overlay" role="dialog" aria-live="polite">
+        <div class="rotate-card">
+          <div class="rotate-icon">📱</div>
+          <h2>Rotate to Landscape</h2>
+          <p>SOULFORGE plays best horizontally for sword combat and touch controls.</p>
+          <button id="rotate-dismiss" type="button" class="btn btn-secondary">Play Anyway</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

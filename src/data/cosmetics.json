@@ -1,0 +1,26 @@
+[
+  { "id": "hat_none", "slot": "hat", "name": "Classic Spikes", "rarity": "common", "price": 0, "description": "Your signature spiky anime hairstyle.", "primaryColor": "#0f172a", "accentColor": "#38bdf8" },
+  { "id": "straw_hat", "slot": "hat", "name": "Straw Hat", "rarity": "common", "price": 75, "description": "Wide sun-bleached adventure hat with a bold red band.", "primaryColor": "#facc15", "accentColor": "#ef4444" },
+  { "id": "kitsune_mask", "slot": "hat", "name": "Kitsune Ears", "rarity": "uncommon", "price": 165, "description": "Sleek white fox ears tipped with crimson spirit paint.", "primaryColor": "#f8fafc", "accentColor": "#ef4444" },
+  { "id": "cyber_visor", "slot": "hat", "name": "Cyber Visor", "rarity": "rare", "price": 260, "description": "Glowing neon cyan wrap-around visor with signal fin.", "primaryColor": "#0f172a", "accentColor": "#22d3ee" },
+  { "id": "demon_horns", "slot": "hat", "name": "Oni Horns", "rarity": "epic", "price": 420, "description": "Curved blazing crimson horns radiating fierce aura.", "primaryColor": "#dc2626", "accentColor": "#fde047" },
+  { "id": "celestial_halo", "slot": "hat", "name": "Astral Crown", "rarity": "legendary", "price": 880, "description": "Royal golden crown beneath a floating spinning halo!", "primaryColor": "#fbbf24", "accentColor": "#38bdf8" },
+
+  { "id": "cape_blue", "slot": "cape", "name": "Azure Cape", "rarity": "common", "price": 0, "description": "Classic sky-blue hero cape with white center stripe.", "primaryColor": "#38bdf8", "accentColor": "#ffffff" },
+  { "id": "flame_cloak", "slot": "cape", "name": "Phoenix Cloak", "rarity": "uncommon", "price": 120, "description": "Vibrant ember-orange cloak woven from warm sparks.", "primaryColor": "#f97316", "accentColor": "#fde047" },
+  { "id": "shadow_cloak", "slot": "cape", "name": "Eclipse Cloak", "rarity": "rare", "price": 280, "description": "Deep violet cloak steeped in fortress twilight.", "primaryColor": "#581c87", "accentColor": "#c084fc" },
+  { "id": "angel_wings", "slot": "cape", "name": "Seraph Wings", "rarity": "epic", "price": 620, "description": "Pair of stylized radiant white-gold angel wings!", "primaryColor": "#f8fafc", "accentColor": "#fde047" },
+  { "id": "dragon_wings", "slot": "cape", "name": "Astral Wings", "rarity": "legendary", "price": 1150, "description": "Massive spiked dragon wings crackling with cyan-violet glow!", "primaryColor": "#312e81", "accentColor": "#38bdf8" },
+
+  { "id": "outfit_hero", "slot": "outfit", "name": "Azure Tunic", "rarity": "common", "price": 0, "description": "Balanced adventurer tunic with sky-blue pauldrons.", "primaryColor": "#2563eb", "accentColor": "#38bdf8" },
+  { "id": "crimson_samurai", "slot": "outfit", "name": "Crimson Ronin", "rarity": "uncommon", "price": 130, "description": "Bold crimson samurai armor with gold trim.", "primaryColor": "#b91c1c", "accentColor": "#fbbf24" },
+  { "id": "emerald_shinobi", "slot": "outfit", "name": "Jade Shinobi", "rarity": "rare", "price": 210, "description": "Lightweight emerald ninja garb built for speed.", "primaryColor": "#047857", "accentColor": "#4ade80" },
+  { "id": "solar_paladin", "slot": "outfit", "name": "Solar Paladin", "rarity": "epic", "price": 480, "description": "Gleaming ivory-and-gold champion plate armor.", "primaryColor": "#f8fafc", "accentColor": "#fbbf24" },
+  { "id": "void_emperor", "slot": "outfit", "name": "Void Emperor", "rarity": "legendary", "price": 960, "description": "Obsidian-indigo royal armor lit by neon cyan seams.", "primaryColor": "#1e1b4b", "accentColor": "#22d3ee" },
+
+  { "id": "pants_slate", "slot": "pants", "name": "Slate Pants", "rarity": "common", "price": 0, "description": "Sturdy dark combat trousers and boots.", "primaryColor": "#1e293b", "accentColor": "#0f172a" },
+  { "id": "gold_greaves", "slot": "pants", "name": "Gold Greaves", "rarity": "uncommon", "price": 110, "description": "Polished golden shin plates that shine in the sun.", "primaryColor": "#92400e", "accentColor": "#fbbf24" },
+  { "id": "cyber_boots", "slot": "pants", "name": "Cyber Kicks", "rarity": "rare", "price": 240, "description": "Midnight pants paired with glowing cyan tech boots!", "primaryColor": "#1e1b4b", "accentColor": "#22d3ee" },
+  { "id": "magma_pants", "slot": "pants", "name": "Magma Striders", "rarity": "epic", "price": 420, "description": "Charcoal armor leggings trimmed with blazing lava boots.", "primaryColor": "#292524", "accentColor": "#f97316" },
+  { "id": "astral_greaves", "slot": "pants", "name": "Astral Legs", "rarity": "legendary", "price": 780, "description": "Starry royal leggings crowned with white-gold boots.", "primaryColor": "#172554", "accentColor": "#fef08a" }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "duel_torin",
+    "npcId": "material_merchant",
+    "name": "Torin",
+    "title": "Material Merchant",
+    "difficulty": "Easy",
+    "recommendedPower": 18,
+    "weaponId": "iron_sword",
+    "magicIds": ["wind_slash"],
+    "maxHp": 210,
+    "damage": 13,
+    "moveSpeed": 4.9,
+    "attackCooldown": 1.55,
+    "magicCooldown": 5.5,
+    "bodyColor": "#0f766e",
+    "accentColor": "#2dd4bf",
+    "hairColor": "#d97706",
+    "arenaLevelId": 1,
+    "rewards": [
+      { "materialId": "iron_ore", "qty": 4 },
+      { "materialId": "silver_ore", "qty": 3 },
+      { "materialId": "hardened_leather", "qty": 2 }
+    ]
+  },
+  {
+    "id": "duel_rina",
+    "npcId": "weapon_merchant",
+    "name": "Rina Steel",
+    "title": "Blade Merchant",
+    "difficulty": "Normal",
+    "recommendedPower": 36,
+    "weaponId": "flame_katana",
+    "magicIds": ["fireball"],
+    "maxHp": 380,
+    "damage": 21,
+    "moveSpeed": 5.6,
+    "attackCooldown": 1.32,
+    "magicCooldown": 4.8,
+    "bodyColor": "#991b1b",
+    "accentColor": "#fbbf24",
+    "hairColor": "#451a03",
+    "arenaLevelId": 2,
+    "rewards": [
+      { "materialId": "silver_ore", "qty": 4 },
+      { "materialId": "monster_fang", "qty": 3 },
+      { "materialId": "flame_essence", "qty": 2 }
+    ]
+  },
+  {
+    "id": "duel_kuro",
+    "npcId": "blacksmith",
+    "name": "Master Kuro",
+    "title": "Soulforge Blacksmith",
+    "difficulty": "Hard",
+    "recommendedPower": 64,
+    "weaponId": "fang_cleaver",
+    "magicIds": ["earthquake", "fireball"],
+    "maxHp": 640,
+    "damage": 30,
+    "moveSpeed": 4.8,
+    "attackCooldown": 1.48,
+    "magicCooldown": 5.2,
+    "bodyColor": "#7c2d12",
+    "accentColor": "#f97316",
+    "hairColor": "#292524",
+    "arenaLevelId": 4,
+    "rewards": [
+      { "materialId": "dragon_scale", "qty": 3 },
+      { "materialId": "flame_essence", "qty": 4 },
+      { "materialId": "lightning_core", "qty": 2 }
+    ]
+  },
+  {
+    "id": "duel_lyra",
+    "npcId": "magic_merchant",
+    "name": "Sage Lyra",
+    "title": "Arcane Archmage",
+    "difficulty": "Master",
+    "recommendedPower": 95,
+    "weaponId": "frostblade",
+    "magicIds": ["ice_shards", "lightning_strike", "arcane_nova"],
+    "maxHp": 920,
+    "damage": 36,
+    "moveSpeed": 5.9,
+    "attackCooldown": 1.25,
+    "magicCooldown": 4.2,
+    "bodyColor": "#4c1d95",
+    "accentColor": "#38bdf8",
+    "hairColor": "#e0f2fe",
+    "arenaLevelId": 3,
+    "rewards": [
+      { "materialId": "frost_crystal", "qty": 5 },
+      { "materialId": "lightning_core", "qty": 3 },
+      { "materialId": "shadow_fragment", "qty": 3 }
+    ]
+  },
+  {
+    "id": "duel_warden",
+    "npcId": "level_guide",
+    "name": "Portal Guide",
+    "title": "Realm Warden",
+    "difficulty": "Mythic",
+    "recommendedPower": 145,
+    "weaponId": "celestial_edge",
+    "magicIds": ["astral_judgment", "tempest_vortex", "meteor_rain"],
+    "maxHp": 1520,
+    "damage": 48,
+    "moveSpeed": 6.4,
+    "attackCooldown": 1.12,
+    "magicCooldown": 4.0,
+    "bodyColor": "#1e3a8a",
+    "accentColor": "#fde047",
+    "hairColor": "#f8fafc",
+    "arenaLevelId": 8,
+    "rewards": [
+      { "materialId": "ancient_core", "qty": 2 },
+      { "materialId": "celestial_shard", "qty": 4 },
+      { "materialId": "starforged_sigil", "qty": 2 }
+    ]
+  }
+]

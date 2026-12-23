@@ -1,0 +1,21 @@
+[
+  { "id": "iron_ore", "name": "Iron Ore", "rarity": "common", "description": "Sturdy metal mined from ruined crags.", "color": "#94a3b8", "sellPrice": 4, "buyPrice": 10 },
+  { "id": "wood", "name": "Wood", "rarity": "common", "description": "Seasoned timber suited for hilts and grips.", "color": "#b45309", "sellPrice": 3, "buyPrice": 8 },
+  { "id": "leather", "name": "Leather", "rarity": "common", "description": "Supple hide wrapped cleanly around sword handles.", "color": "#92400e", "sellPrice": 4, "buyPrice": 10 },
+  { "id": "stone", "name": "Stone", "rarity": "common", "description": "Dense whetstone used to balance heavy blades.", "color": "#64748b", "sellPrice": 3, "buyPrice": 8 },
+  { "id": "silver_ore", "name": "Silver Ore", "rarity": "uncommon", "description": "Bright ore prized for light, razor-sharp edges.", "color": "#e2e8f0", "sellPrice": 10, "buyPrice": 28 },
+  { "id": "hardened_leather", "name": "Hardened Leather", "rarity": "uncommon", "description": "Treated bandit hide reinforced with iron studs.", "color": "#78350f", "sellPrice": 9, "buyPrice": 24 },
+  { "id": "monster_fang", "name": "Monster Fang", "rarity": "uncommon", "description": "A jagged predator fang pulsing with faint strength.", "color": "#fef3c7", "sellPrice": 12, "buyPrice": 32 },
+  { "id": "frost_crystal", "name": "Frost Crystal", "rarity": "rare", "description": "Glacial shard that never melts in the forge.", "color": "#38bdf8", "sellPrice": 22 },
+  { "id": "flame_essence", "name": "Flame Essence", "rarity": "rare", "description": "Captured ember heart from volcanic fiends.", "color": "#f97316", "sellPrice": 24 },
+  { "id": "shadow_fragment", "name": "Shadow Fragment", "rarity": "rare", "description": "Whispering sliver of hardened abyssal darkness.", "color": "#818cf8", "sellPrice": 26 },
+  { "id": "dragon_scale", "name": "Dragon Scale", "rarity": "epic", "description": "Armored plate scorched by ancient breath.", "color": "#ef4444", "sellPrice": 48 },
+  { "id": "lightning_core", "name": "Lightning Core", "rarity": "epic", "description": "Crackling orb humming with storm energy.", "color": "#fde047", "sellPrice": 52 },
+  { "id": "ancient_core", "name": "Ancient Core", "rarity": "legendary", "description": "Relic power source of a forgotten sentinel.", "color": "#f59e0b", "sellPrice": 95 },
+  { "id": "celestial_shard", "name": "Celestial Shard", "rarity": "legendary", "description": "Starlight crystal forged beyond the clouds.", "color": "#fef08a", "sellPrice": 110 },
+  { "id": "tempest_feather", "name": "Tempest Feather", "rarity": "rare", "description": "Charged plume torn from Storm Citadel guardians.", "color": "#60a5fa", "sellPrice": 38 },
+  { "id": "void_heart", "name": "Void Heart", "rarity": "epic", "description": "Pulsing dark core harvested in the Abyssal Sanctum.", "color": "#e11d48", "sellPrice": 68 },
+  { "id": "abyssal_shard", "name": "Abyssal Shard", "rarity": "epic", "description": "Razor sliver condensed from pure deep-void energy.", "color": "#a855f7", "sellPrice": 74 },
+  { "id": "starforged_sigil", "name": "Starforged Sigil", "rarity": "legendary", "description": "Radiant crest etched in the Astral Zenith.", "color": "#38bdf8", "sellPrice": 145 },
+  { "id": "mythic_crown", "name": "Mythic Crown", "rarity": "legendary", "description": "Proof of conquering the Astral Sovereign.", "color": "#fde047", "sellPrice": 210 }
+]

@@ -1,0 +1,241 @@
+[
+  {
+    "id": 1,
+    "name": "Forgotten Forest",
+    "theme": "forest",
+    "description": "Sunlit ruins overgrown with moss. Ideal for honing combos and gathering starter ores.",
+    "difficulty": "Easy",
+    "recommendedPower": 14,
+    "arenaRadius": 24,
+    "skyTop": "#38bdf8",
+    "skyBottom": "#bae6fd",
+    "groundColor": "#4ade80",
+    "groundAccent": "#16a34a",
+    "fogColor": "#bae6fd",
+    "fogDensity": 0.011,
+    "propColor": "#15803d",
+    "propAccent": "#78350f",
+    "hazard": "none",
+    "enemyHpMult": 1.0,
+    "enemyDmgMult": 1.0,
+    "waves": [
+      [{ "enemyId": "forest_swordsman", "count": 3 }],
+      [{ "enemyId": "forest_swordsman", "count": 4 }]
+    ],
+    "bossId": "boss_forest_warden",
+    "guaranteedReward": [
+      { "materialId": "iron_ore", "qty": 3 },
+      { "materialId": "wood", "qty": 2 }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Bandit Outpost",
+    "theme": "outpost",
+    "description": "Dusty timber stronghold guarded by quick assassins and ranged casters.",
+    "difficulty": "Normal",
+    "recommendedPower": 26,
+    "arenaRadius": 26,
+    "skyTop": "#f59e0b",
+    "skyBottom": "#fef3c7",
+    "groundColor": "#d6b078",
+    "groundAccent": "#a16207",
+    "fogColor": "#fde68a",
+    "fogDensity": 0.01,
+    "propColor": "#92400e",
+    "propAccent": "#451a03",
+    "hazard": "none",
+    "enemyHpMult": 1.12,
+    "enemyDmgMult": 1.08,
+    "waves": [
+      [{ "enemyId": "forest_swordsman", "count": 2 }, { "enemyId": "bandit_assassin", "count": 2 }],
+      [{ "enemyId": "bandit_assassin", "count": 2 }, { "enemyId": "bandit_archer", "count": 2 }],
+      [{ "enemyId": "iron_brute", "count": 1 }, { "enemyId": "bandit_archer", "count": 2 }]
+    ],
+    "bossId": "boss_bandit_warlord",
+    "guaranteedReward": [
+      { "materialId": "silver_ore", "qty": 3 },
+      { "materialId": "monster_fang", "qty": 2 }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Frozen Cavern",
+    "theme": "cavern",
+    "description": "Crystalline ice amphitheater home to swift stalkers and an ice-resistant monarch.",
+    "difficulty": "Challenging",
+    "recommendedPower": 42,
+    "arenaRadius": 27,
+    "skyTop": "#1d4ed8",
+    "skyBottom": "#bae6fd",
+    "groundColor": "#cfe9fb",
+    "groundAccent": "#7dd3fc",
+    "fogColor": "#a5d8ff",
+    "fogDensity": 0.012,
+    "propColor": "#38bdf8",
+    "propAccent": "#e0f2fe",
+    "hazard": "ice_patches",
+    "enemyHpMult": 1.24,
+    "enemyDmgMult": 1.16,
+    "waves": [
+      [{ "enemyId": "frost_stalker", "count": 3 }, { "enemyId": "frost_mage", "count": 1 }],
+      [{ "enemyId": "frost_stalker", "count": 2 }, { "enemyId": "iron_brute", "count": 1 }, { "enemyId": "frost_mage", "count": 2 }],
+      [{ "enemyId": "frost_stalker", "count": 3 }, { "enemyId": "frost_mage", "count": 2 }]
+    ],
+    "bossId": "boss_glacier_monarch",
+    "guaranteedReward": [
+      { "materialId": "frost_crystal", "qty": 4 },
+      { "materialId": "silver_ore", "qty": 2 }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Volcanic Wasteland",
+    "theme": "volcano",
+    "description": "Scorched obsidian crater split by erupting lava vents and armored titans.",
+    "difficulty": "Hard",
+    "recommendedPower": 60,
+    "arenaRadius": 28,
+    "skyTop": "#7c2d12",
+    "skyBottom": "#fb923c",
+    "groundColor": "#57534e",
+    "groundAccent": "#dc2626",
+    "fogColor": "#9a3412",
+    "fogDensity": 0.013,
+    "propColor": "#292524",
+    "propAccent": "#f97316",
+    "hazard": "lava_vents",
+    "enemyHpMult": 1.35,
+    "enemyDmgMult": 1.22,
+    "waves": [
+      [{ "enemyId": "magma_golem", "count": 2 }, { "enemyId": "bandit_archer", "count": 2 }],
+      [{ "enemyId": "ember_knight", "count": 2 }, { "enemyId": "magma_golem", "count": 1 }],
+      [{ "enemyId": "ember_knight", "count": 2 }, { "enemyId": "frost_mage", "count": 2 }]
+    ],
+    "bossId": "boss_cinder_colossus",
+    "guaranteedReward": [
+      { "materialId": "flame_essence", "qty": 4 },
+      { "materialId": "dragon_scale", "qty": 2 }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Shadow Fortress",
+    "theme": "fortress",
+    "description": "Eclipse citadel ruled by umbral elites and the multi-phase Eclipse Sovereign.",
+    "difficulty": "Mythic",
+    "recommendedPower": 82,
+    "arenaRadius": 30,
+    "skyTop": "#0f0728",
+    "skyBottom": "#581c87",
+    "groundColor": "#27273a",
+    "groundAccent": "#6d28d9",
+    "fogColor": "#311b52",
+    "fogDensity": 0.012,
+    "propColor": "#1e1b2e",
+    "propAccent": "#a855f7",
+    "hazard": "lava_vents",
+    "enemyHpMult": 1.48,
+    "enemyDmgMult": 1.28,
+    "waves": [
+      [{ "enemyId": "shadow_elite", "count": 2 }, { "enemyId": "frost_mage", "count": 2 }],
+      [{ "enemyId": "shadow_elite", "count": 2 }, { "enemyId": "ember_knight", "count": 2 }],
+      [{ "enemyId": "shadow_elite", "count": 3 }, { "enemyId": "magma_golem", "count": 1 }]
+    ],
+    "bossId": "boss_eclipse_sovereign",
+    "guaranteedReward": [
+      { "materialId": "ancient_core", "qty": 2 },
+      { "materialId": "celestial_shard", "qty": 4 }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Storm Citadel",
+    "theme": "storm",
+    "description": "Sky-high thunder bastion where Storm Lancers and the Tempest Valkyrie strike at blinding speed.",
+    "difficulty": "Master",
+    "recommendedPower": 100,
+    "arenaRadius": 30,
+    "skyTop": "#1e3a8a",
+    "skyBottom": "#60a5fa",
+    "groundColor": "#334155",
+    "groundAccent": "#38bdf8",
+    "fogColor": "#475569",
+    "fogDensity": 0.011,
+    "propColor": "#1e293b",
+    "propAccent": "#fde047",
+    "hazard": "lava_vents",
+    "enemyHpMult": 1.62,
+    "enemyDmgMult": 1.36,
+    "waves": [
+      [{ "enemyId": "storm_lancer", "count": 2 }, { "enemyId": "shadow_elite", "count": 2 }],
+      [{ "enemyId": "storm_lancer", "count": 3 }, { "enemyId": "frost_mage", "count": 2 }],
+      [{ "enemyId": "storm_lancer", "count": 3 }, { "enemyId": "ember_knight", "count": 2 }]
+    ],
+    "bossId": "boss_tempest_valkyrie",
+    "guaranteedReward": [
+      { "materialId": "tempest_feather", "qty": 4 },
+      { "materialId": "lightning_core", "qty": 2 }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Abyssal Sanctum",
+    "theme": "abyss",
+    "description": "Crimson-lit void temple swarming with Abyss Stalkers and the monstrous Void Leviathan.",
+    "difficulty": "Grandmaster",
+    "recommendedPower": 135,
+    "arenaRadius": 32,
+    "skyTop": "#14041f",
+    "skyBottom": "#881337",
+    "groundColor": "#23122b",
+    "groundAccent": "#e11d48",
+    "fogColor": "#3b0764",
+    "fogDensity": 0.012,
+    "propColor": "#180528",
+    "propAccent": "#f43f5e",
+    "hazard": "lava_vents",
+    "enemyHpMult": 1.78,
+    "enemyDmgMult": 1.46,
+    "waves": [
+      [{ "enemyId": "abyss_stalker", "count": 2 }, { "enemyId": "storm_lancer", "count": 2 }],
+      [{ "enemyId": "abyss_stalker", "count": 3 }, { "enemyId": "shadow_elite", "count": 2 }],
+      [{ "enemyId": "abyss_stalker", "count": 3 }, { "enemyId": "magma_golem", "count": 2 }]
+    ],
+    "bossId": "boss_void_leviathan",
+    "guaranteedReward": [
+      { "materialId": "void_heart", "qty": 2 },
+      { "materialId": "abyssal_shard", "qty": 4 }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Astral Zenith",
+    "theme": "astral",
+    "description": "The final cosmic summit above the stars. Defeat the Astral Sovereign to claim the Mythic Crown!",
+    "difficulty": "Transcendent",
+    "recommendedPower": 175,
+    "arenaRadius": 34,
+    "skyTop": "#020617",
+    "skyBottom": "#38bdf8",
+    "groundColor": "#1e293b",
+    "groundAccent": "#fde047",
+    "fogColor": "#0f172a",
+    "fogDensity": 0.0085,
+    "propColor": "#0f172a",
+    "propAccent": "#38bdf8",
+    "hazard": "lava_vents",
+    "enemyHpMult": 1.98,
+    "enemyDmgMult": 1.58,
+    "waves": [
+      [{ "enemyId": "astral_paladin", "count": 2 }, { "enemyId": "abyss_stalker", "count": 2 }],
+      [{ "enemyId": "astral_paladin", "count": 3 }, { "enemyId": "storm_lancer", "count": 2 }],
+      [{ "enemyId": "astral_paladin", "count": 3 }, { "enemyId": "abyss_stalker", "count": 2 }]
+    ],
+    "bossId": "boss_astral_sovereign",
+    "guaranteedReward": [
+      { "materialId": "mythic_crown", "qty": 1 },
+      { "materialId": "starforged_sigil", "qty": 3 }
+    ]
+  }
+]

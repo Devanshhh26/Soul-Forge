@@ -1,0 +1,127 @@
+[
+  {
+    "id": "craft_iron_sword",
+    "weaponId": "iron_sword",
+    "ingredients": [
+      { "materialId": "iron_ore", "qty": 5 },
+      { "materialId": "wood", "qty": 3 }
+    ],
+    "craftHint": "Great first forge and reliable coin-maker."
+  },
+  {
+    "id": "craft_silver_blade",
+    "weaponId": "silver_blade",
+    "ingredients": [
+      { "materialId": "silver_ore", "qty": 5 },
+      { "materialId": "iron_ore", "qty": 3 }
+    ],
+    "craftHint": "Fast combos for Bandit Outpost."
+  },
+  {
+    "id": "craft_fang_cleaver",
+    "weaponId": "fang_cleaver",
+    "ingredients": [
+      { "materialId": "monster_fang", "qty": 4 },
+      { "materialId": "hardened_leather", "qty": 3 },
+      { "materialId": "stone", "qty": 4 }
+    ],
+    "craftHint": "Brutal heavy attacks against armored brutes."
+  },
+  {
+    "id": "craft_frostblade",
+    "weaponId": "frostblade",
+    "ingredients": [
+      { "materialId": "frost_crystal", "qty": 5 },
+      { "materialId": "silver_ore", "qty": 3 }
+    ],
+    "craftHint": "Chills and slows aggressive foes."
+  },
+  {
+    "id": "craft_flame_katana",
+    "weaponId": "flame_katana",
+    "ingredients": [
+      { "materialId": "flame_essence", "qty": 5 },
+      { "materialId": "iron_ore", "qty": 5 }
+    ],
+    "craftHint": "Inflicts burning damage over time."
+  },
+  {
+    "id": "craft_storm_reaver",
+    "weaponId": "storm_reaver",
+    "ingredients": [
+      { "materialId": "lightning_core", "qty": 3 },
+      { "materialId": "dragon_scale", "qty": 2 },
+      { "materialId": "silver_ore", "qty": 4 }
+    ],
+    "craftHint": "Bonus shock bursts on critical hits."
+  },
+  {
+    "id": "craft_shadowfang",
+    "weaponId": "shadowfang",
+    "ingredients": [
+      { "materialId": "shadow_fragment", "qty": 5 },
+      { "materialId": "monster_fang", "qty": 5 }
+    ],
+    "craftHint": "Restores HP on critical strikes."
+  },
+  {
+    "id": "craft_celestial_edge",
+    "weaponId": "celestial_edge",
+    "ingredients": [
+      { "materialId": "ancient_core", "qty": 2 },
+      { "materialId": "celestial_shard", "qty": 5 }
+    ],
+    "craftHint": "Unlocks power for the Storm Citadel."
+  },
+  {
+    "id": "craft_tempest_glaive",
+    "weaponId": "tempest_glaive",
+    "ingredients": [
+      { "materialId": "tempest_feather", "qty": 5 },
+      { "materialId": "lightning_core", "qty": 4 },
+      { "materialId": "shadow_fragment", "qty": 4 }
+    ],
+    "craftHint": "Forged from Storm Citadel boss spoils."
+  },
+  {
+    "id": "craft_crimson_reaper",
+    "weaponId": "crimson_reaper",
+    "ingredients": [
+      { "materialId": "void_heart", "qty": 3 },
+      { "materialId": "abyssal_shard", "qty": 4 },
+      { "materialId": "dragon_scale", "qty": 4 }
+    ],
+    "craftHint": "Brutal lifesteal scythe from the Abyss."
+  },
+  {
+    "id": "craft_void_monarch",
+    "weaponId": "void_monarch",
+    "ingredients": [
+      { "materialId": "abyssal_shard", "qty": 6 },
+      { "materialId": "void_heart", "qty": 4 },
+      { "materialId": "ancient_core", "qty": 3 }
+    ],
+    "craftHint": "Twin-prism monolith blade for Astral Zenith."
+  },
+  {
+    "id": "craft_solar_phoenix",
+    "weaponId": "solar_phoenix",
+    "ingredients": [
+      { "materialId": "starforged_sigil", "qty": 3 },
+      { "materialId": "flame_essence", "qty": 8 },
+      { "materialId": "celestial_shard", "qty": 5 }
+    ],
+    "craftHint": "Blazing winged blade crowned by sunfire."
+  },
+  {
+    "id": "craft_infinity_katana",
+    "weaponId": "infinity_katana",
+    "ingredients": [
+      { "materialId": "mythic_crown", "qty": 2 },
+      { "materialId": "starforged_sigil", "qty": 5 },
+      { "materialId": "void_heart", "qty": 4 },
+      { "materialId": "celestial_shard", "qty": 8 }
+    ],
+    "craftHint": "Ultimate endgame relic — conquer Astral Zenith twice!"
+  }
+]

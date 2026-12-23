@@ -1,0 +1,1656 @@
+import { GAME_CONFIG } from '../config';
+import type { Game, HUDSnapshot } from '../core/Game';
+import {
+  DUELISTS,
+  ECONOMY_CONFIG,
+  LEVELS,
+  MATERIALS,
+  RECIPES,
+  getDuelistByNPC,
+  getEnemyDef,
+  getMagic,
+  getMaterial,
+  getWeapon,
+} from '../data/database';
+import { getCosmeticThumbHTML, getLevelThumbHTML, getMagicThumbHTML, getMaterialThumbHTML, getWeaponThumbHTML } from './ItemIcons';
+import { HUD_ICON } from './HudIcons';
+import type {
+  CombatSummary,
+  CosmeticSlot,
+  FloatingDamageEvent,
+  GameMode,
+  LootNotification,
+  NPCId,
+} from '../types';
+
+type ActiveModal =
+  | null
+  | 'blacksmith'
+  | 'weapon_merchant'
+  | 'magic_merchant'
+  | 'material_merchant'
+  | 'level_guide'
+  | 'style_shop'
+  | 'duels'
+  | 'inventory'
+  | 'settings'
+  | 'controls'
+  | 'credits';
+
+export class UIManager {
+  private root: HTMLElement;
+  private damageLayer: HTMLElement;
+  private game!: Game;
+
+  private mode: GameMode = 'loading';
+  private activeModal: ActiveModal = null;
+  private invTab: 'weapons' | 'materials' | 'magic' = 'weapons';
+  private weaponShopTab: 'sell' | 'buy' = 'sell';
+  private matShopTab: 'buy' | 'sell' = 'buy';
+  private styleTab: CosmeticSlot = 'hat';
+  private lastSummary: CombatSummary | null = null;
+  private pendingSellUid: string | null = null;
+  private confirmSellAllMats = false;
+  private confirmReset = false;
+
+  // Persistent DOM refs for zero-flicker HUD updates
+  private loadingEl!: HTMLElement;
+  private loadingBar!: HTMLElement;
+  private loadingText!: HTMLElement;
+  private menuEl!: HTMLElement;
+  private hudEl!: HTMLElement;
+  private modalHost!: HTMLElement;
+  private toastHost!: HTMLElement;
+  private lootFeed!: HTMLElement;
+  private waveBanner!: HTMLElement;
+  private waveBannerTitle!: HTMLElement;
+  private waveBannerSub!: HTMLElement;
+  private comboEl!: HTMLElement;
+  private interactGroup!: HTMLElement;
+  private interactBtn!: HTMLButtonElement;
+  private challengeBtn!: HTMLButtonElement;
+  private controlsLayer!: HTMLElement;
+
+  // HUD inner refs
+  private hpText!: HTMLElement;
+  private hpFill!: HTMLElement;
+  private coinText!: HTMLElement;
+  private weaponText!: HTMLElement;
+  private weaponSlotEl!: HTMLElement;
+  private lastWeaponSlotId = '';
+  private levelText!: HTMLElement;
+  private bossWrap!: HTMLElement;
+  private bossNameText!: HTMLElement;
+  private bossHpText!: HTMLElement;
+  private bossFill!: HTMLElement;
+  private lobbyReturnBtn!: HTMLButtonElement;
+  private magicIconEl!: HTMLElement;
+  private magicLabelEl!: HTMLElement;
+  private magicCdEl!: HTMLElement;
+  private heavyCdEl!: HTMLElement;
+  private dodgeCdEl!: HTMLElement;
+  private dkMagicIconEl!: HTMLElement;
+  private dkMagicLabelEl!: HTMLElement;
+  private dkMagicCdEl!: HTMLElement;
+  private dkHeavyCdEl!: HTMLElement;
+  private dkDodgeCdEl!: HTMLElement;
+  private lockBtnLabel!: HTMLElement;
+
+  private waveBannerTimer: number | null = null;
+  private joyPointerId: number | null = null;
+  private joyCenter = { x: 0, y: 0 };
+
+  constructor() {
+    this.root = document.getElementById('ui-root')!;
+    this.damageLayer = document.getElementById('damage-layer')!;
+    this.setupRotateDismiss();
+    this.buildStaticDOM();
+  }
+
+  attachGame(game: Game): void {
+    this.game = game;
+  }
+
+  private setupRotateDismiss(): void {
+    const btn = document.getElementById('rotate-dismiss');
+    const overlay = document.getElementById('rotate-overlay');
+    btn?.addEventListener('click', () => overlay?.classList.add('dismissed'));
+  }
+
+  private buildStaticDOM(): void {
+    this.root.innerHTML = '';
+
+    // Loading Screen
+    this.loadingEl = document.createElement('div');
+    this.loadingEl.className = 'loading-screen';
+    this.loadingEl.innerHTML = `
+      <div class="logo-title">${GAME_CONFIG.title}</div>
+      <div class="logo-sub">${GAME_CONFIG.subtitle}</div>
+      <div class="progress-track"><div class="progress-fill" id="sf-load-bar"></div></div>
+      <div id="sf-load-text" style="color:#94a3b8;font-size:13px;font-weight:600;">Initializing engine…</div>
+    `;
+    this.root.appendChild(this.loadingEl);
+    this.loadingBar = this.loadingEl.querySelector('#sf-load-bar')!;
+    this.loadingText = this.loadingEl.querySelector('#sf-load-text')!;
+
+    // Main Menu
+    this.menuEl = document.createElement('div');
+    this.menuEl.className = 'menu-overlay';
+    this.menuEl.style.display = 'none';
+    this.menuEl.innerHTML = `
+      <div class="logo-title">${GAME_CONFIG.title}</div>
+      <div class="logo-sub">${GAME_CONFIG.subtitle}</div>
+      <button class="btn btn-play" id="btn-play">PLAY</button>
+      <div class="menu-buttons">
+        <button class="btn btn-secondary" id="btn-menu-controls">Controls</button>
+        <button class="btn btn-secondary" id="btn-menu-settings">Settings</button>
+      </div>
+    `;
+    this.root.appendChild(this.menuEl);
+    this.menuEl.querySelector('#btn-play')!.addEventListener('click', () => {
+      this.game.audio.unlock();
+      this.game.audio.playUI();
+      this.game.enterLobby();
+    });
+    this.menuEl.querySelector('#btn-menu-controls')!.addEventListener('click', () => this.openModal('controls'));
+    this.menuEl.querySelector('#btn-menu-settings')!.addEventListener('click', () => this.openModal('settings'));
+
+    // In-game HUD
+    this.hudEl = document.createElement('div');
+    this.hudEl.style.display = 'none';
+    this.hudEl.innerHTML = `
+      <div class="hud-top">
+        <div class="hud-player">
+          <div class="hud-weapon-slot" id="hud-weapon-slot"></div>
+          <div class="hud-vitals">
+            <div class="hp-row"><span>HP</span><span id="hud-hp-text">120 / 120</span></div>
+            <div class="hp-track"><div class="hp-fill" id="hud-hp-fill" style="width:100%"></div></div>
+            <div class="hud-substats">
+              <span id="hud-weapon" style="color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;">Training Blade</span>
+              <span class="hud-coin-wrap">${HUD_ICON.coin}<span id="hud-coins">0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="level-badge" id="hud-level">Soulforge Village</div>
+          <div class="boss-bar-wrap" id="hud-boss-wrap" style="display:none;">
+            <div class="boss-bar-title">
+              <span id="hud-boss-name">Boss</span>
+              <span id="hud-boss-hp">0 / 0</span>
+            </div>
+            <div class="boss-track"><div class="boss-fill" id="hud-boss-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button class="icon-btn" id="hud-btn-forge" title="Blacksmith Forge">${HUD_ICON.forge}<span>Forge</span></button>
+          <button class="icon-btn" id="hud-btn-wshop" title="Sell Swords">${HUD_ICON.sell}<span>Sell</span></button>
+          <button class="icon-btn" id="hud-btn-magic" title="Magic Shop">${HUD_ICON.spark}<span>Magic</span></button>
+          <button class="icon-btn" id="hud-btn-style" title="Hero Wardrobe">${HUD_ICON.style}<span>Style</span></button>
+          <button class="icon-btn accent-danger" id="hud-btn-duel" title="NPC Duels">${HUD_ICON.duel}<span>Duels</span></button>
+          <button class="icon-btn" id="hud-btn-portal" title="Realm Levels">${HUD_ICON.levels}<span>Levels</span></button>
+          <button class="icon-btn" id="hud-btn-inv" title="Inventory">${HUD_ICON.bag}<span>Bag</span></button>
+          <button class="icon-btn" id="hud-btn-settings" title="Settings">${HUD_ICON.settings}<span>Menu</span></button>
+          <button class="icon-btn accent-danger" id="hud-btn-lobby" style="display:none;" title="Return to Lobby">${HUD_ICON.lobby}<span>Lobby</span></button>
+        </div>
+      </div>
+
+      <div class="wave-banner" id="wave-banner">
+        <h3 id="wave-banner-title">Wave 1</h3>
+        <p id="wave-banner-sub"></p>
+      </div>
+
+      <div class="combo-badge" id="combo-badge">2 HIT!</div>
+      <div class="loot-feed" id="loot-feed"></div>
+      <div class="interact-group" id="interact-group">
+        <button class="interact-prompt" id="interact-btn" type="button">
+          <span class="keycap">E</span>
+          <span id="interact-label">Talk</span>
+        </button>
+        <button class="interact-prompt duel-btn" id="challenge-btn" type="button" style="display:none;">
+          <span class="keycap">R</span>
+          <span id="challenge-label">Duel</span>
+        </button>
+      </div>
+
+      <div class="controls-layer" id="controls-layer">
+        <div class="joystick-zone" id="joy-zone">
+          <div class="joystick-ticks"></div>
+          <div class="joystick-knob" id="joy-knob"></div>
+        </div>
+        <div class="action-pad">
+          <button class="act-btn lock" id="act-lock" type="button">${HUD_ICON.lock}<span class="lbl" id="act-lock-lbl">Lock</span><span class="key-pip">F</span></button>
+          <button class="act-btn magic" id="act-magic" type="button">
+            <span id="act-magic-ico" style="display:flex;width:22px;height:22px;align-items:center;justify-content:center;">${HUD_ICON.magicLock}</span>
+            <span class="lbl" id="act-magic-lbl">Magic</span>
+            <span class="key-pip">Q</span>
+            <div class="cd-overlay" id="cd-magic" style="display:none;"></div>
+          </button>
+          <button class="act-btn jump" id="act-jump" type="button">${HUD_ICON.jump}<span class="lbl">Jump</span><span class="key-pip">␣</span></button>
+          <button class="act-btn dodge" id="act-dodge" type="button">
+            ${HUD_ICON.dash}<span class="lbl">Dash</span>
+            <span class="key-pip">⇧</span>
+            <div class="cd-overlay" id="cd-dodge" style="display:none;"></div>
+          </button>
+          <button class="act-btn heavy" id="act-heavy" type="button">
+            ${HUD_ICON.heavy}<span class="lbl">Heavy</span>
+            <span class="key-pip">K</span>
+            <div class="cd-overlay" id="cd-heavy" style="display:none;"></div>
+          </button>
+          <button class="act-btn attack" id="act-attack" type="button">${HUD_ICON.slash}<span class="lbl">Slash</span><span class="key-pip">J</span></button>
+        </div>
+
+        <div class="desktop-hotbar" id="desktop-hotbar">
+          <button class="dk-slot primary" id="dk-attack" type="button"><span class="key-pip">J</span>${HUD_ICON.slash}<span>Slash</span></button>
+          <button class="dk-slot" id="dk-heavy" type="button"><span class="key-pip">K</span>${HUD_ICON.heavy}<span>Heavy</span><div class="cd-overlay" id="dk-cd-heavy" style="display:none;"></div></button>
+          <button class="dk-slot" id="dk-dodge" type="button"><span class="key-pip">⇧</span>${HUD_ICON.dash}<span>Dash</span><div class="cd-overlay" id="dk-cd-dodge" style="display:none;"></div></button>
+          <button class="dk-slot magic" id="dk-magic" type="button"><span class="key-pip">Q</span><span id="dk-magic-ico" style="display:flex;width:17px;height:17px;">${HUD_ICON.magicLock}</span><span id="dk-magic-lbl">Magic</span><div class="cd-overlay" id="dk-cd-magic" style="display:none;"></div></button>
+          <button class="dk-slot" id="dk-jump" type="button"><span class="key-pip">␣</span>${HUD_ICON.jump}<span>Jump</span></button>
+          <button class="dk-slot" id="dk-lock" type="button"><span class="key-pip">F</span>${HUD_ICON.lock}<span>Lock</span></button>
+        </div>
+      </div>
+    `;
+    this.root.appendChild(this.hudEl);
+
+    this.hpText = this.hudEl.querySelector('#hud-hp-text')!;
+    this.hpFill = this.hudEl.querySelector('#hud-hp-fill')!;
+    this.coinText = this.hudEl.querySelector('#hud-coins')!;
+    this.weaponText = this.hudEl.querySelector('#hud-weapon')!;
+    this.weaponSlotEl = this.hudEl.querySelector('#hud-weapon-slot')!;
+    this.levelText = this.hudEl.querySelector('#hud-level')!;
+    this.bossWrap = this.hudEl.querySelector('#hud-boss-wrap')!;
+    this.bossNameText = this.hudEl.querySelector('#hud-boss-name')!;
+    this.bossHpText = this.hudEl.querySelector('#hud-boss-hp')!;
+    this.bossFill = this.hudEl.querySelector('#hud-boss-fill')!;
+    this.lobbyReturnBtn = this.hudEl.querySelector('#hud-btn-lobby')!;
+    this.waveBanner = this.hudEl.querySelector('#wave-banner')!;
+    this.waveBannerTitle = this.hudEl.querySelector('#wave-banner-title')!;
+    this.waveBannerSub = this.hudEl.querySelector('#wave-banner-sub')!;
+    this.comboEl = this.hudEl.querySelector('#combo-badge')!;
+    this.lootFeed = this.hudEl.querySelector('#loot-feed')!;
+    this.interactGroup = this.hudEl.querySelector('#interact-group')!;
+    this.interactBtn = this.hudEl.querySelector('#interact-btn')!;
+    this.challengeBtn = this.hudEl.querySelector('#challenge-btn')!;
+    this.controlsLayer = this.hudEl.querySelector('#controls-layer')!;
+    this.magicIconEl = this.hudEl.querySelector('#act-magic-ico')!;
+    this.magicLabelEl = this.hudEl.querySelector('#act-magic-lbl')!;
+    this.magicCdEl = this.hudEl.querySelector('#cd-magic')!;
+    this.heavyCdEl = this.hudEl.querySelector('#cd-heavy')!;
+    this.dodgeCdEl = this.hudEl.querySelector('#cd-dodge')!;
+    this.dkMagicIconEl = this.hudEl.querySelector('#dk-magic-ico')!;
+    this.dkMagicLabelEl = this.hudEl.querySelector('#dk-magic-lbl')!;
+    this.dkMagicCdEl = this.hudEl.querySelector('#dk-cd-magic')!;
+    this.dkHeavyCdEl = this.hudEl.querySelector('#dk-cd-heavy')!;
+    this.dkDodgeCdEl = this.hudEl.querySelector('#dk-cd-dodge')!;
+    this.lockBtnLabel = this.hudEl.querySelector('#act-lock-lbl')!;
+
+    this.bindHUDButtons();
+    this.bindJoystick();
+
+    // Toasts & Modal Host
+    this.toastHost = document.createElement('div');
+    this.toastHost.className = 'toast-bar';
+    this.root.appendChild(this.toastHost);
+
+    this.modalHost = document.createElement('div');
+    this.modalHost.style.display = 'none';
+    this.root.appendChild(this.modalHost);
+  }
+
+  private bindHUDButtons(): void {
+    this.hudEl.querySelector('#hud-btn-forge')!.addEventListener('click', () => this.openModal('blacksmith'));
+    this.hudEl.querySelector('#hud-btn-wshop')!.addEventListener('click', () => this.openModal('weapon_merchant'));
+    this.hudEl.querySelector('#hud-btn-magic')!.addEventListener('click', () => this.openModal('magic_merchant'));
+    this.hudEl.querySelector('#hud-btn-style')!.addEventListener('click', () => this.openModal('style_shop'));
+    this.hudEl.querySelector('#hud-btn-duel')!.addEventListener('click', () => this.openModal('duels'));
+    this.hudEl.querySelector('#hud-btn-portal')!.addEventListener('click', () => this.openModal('level_guide'));
+    this.hudEl.querySelector('#hud-btn-inv')!.addEventListener('click', () => this.toggleInventory());
+    this.hudEl.querySelector('#hud-btn-settings')!.addEventListener('click', () => this.openModal('settings'));
+    this.lobbyReturnBtn.addEventListener('click', () => {
+      this.closeModal();
+      this.game.enterLobby();
+    });
+
+    this.interactBtn.addEventListener('click', () => this.game.triggerInteract());
+    this.challengeBtn.addEventListener('click', () => this.game.triggerChallenge());
+
+    const bindAction = (id: string, fn: () => void) => {
+      const el = this.hudEl.querySelector(id)!;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.game.audio.unlock();
+        fn();
+      });
+    };
+    bindAction('#act-attack', () => this.game.triggerLightAttack());
+    bindAction('#act-heavy', () => this.game.triggerHeavyAttack());
+    bindAction('#act-dodge', () => this.game.triggerDodge());
+    bindAction('#act-jump', () => this.game.triggerJump());
+    bindAction('#act-magic', () => this.game.triggerMagic());
+    bindAction('#act-lock', () => this.game.toggleLockOn());
+
+    bindAction('#dk-attack', () => this.game.triggerLightAttack());
+    bindAction('#dk-heavy', () => this.game.triggerHeavyAttack());
+    bindAction('#dk-dodge', () => this.game.triggerDodge());
+    bindAction('#dk-jump', () => this.game.triggerJump());
+    bindAction('#dk-magic', () => this.game.triggerMagic());
+    bindAction('#dk-lock', () => this.game.toggleLockOn());
+  }
+
+  private bindJoystick(): void {
+    const zone = this.hudEl.querySelector('#joy-zone') as HTMLElement;
+    const knob = this.hudEl.querySelector('#joy-knob') as HTMLElement;
+    const maxR = 38;
+
+    const updateStick = (clientX: number, clientY: number) => {
+      const dx = clientX - this.joyCenter.x;
+      const dy = clientY - this.joyCenter.y;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, maxR);
+      const angle = Math.atan2(dy, dx);
+      const ox = Math.cos(angle) * clamped;
+      const oy = Math.sin(angle) * clamped;
+      knob.style.transform = `translate(${ox}px, ${oy}px)`;
+      this.game.input.setTouchMove(ox / maxR, -oy / maxR);
+    };
+
+    const resetStick = () => {
+      this.joyPointerId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      this.game.input.setTouchMove(0, 0);
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.game.audio.unlock();
+      if (this.joyPointerId !== null) return;
+      this.joyPointerId = e.pointerId;
+      zone.setPointerCapture(e.pointerId);
+      const rect = zone.getBoundingClientRect();
+      this.joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      updateStick(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === this.joyPointerId) {
+        updateStick(e.clientX, e.clientY);
+      }
+    });
+
+    zone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === this.joyPointerId) resetStick();
+    });
+    zone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === this.joyPointerId) resetStick();
+    });
+  }
+
+  setLoadingProgress(pct: number, label: string): void {
+    this.loadingBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    this.loadingText.textContent = label;
+  }
+
+  onModeChange(mode: GameMode): void {
+    this.mode = mode;
+    this.loadingEl.style.display = mode === 'loading' ? 'flex' : 'none';
+    this.menuEl.style.display = mode === 'menu' ? 'flex' : 'none';
+    this.hudEl.style.display = mode === 'lobby' || mode === 'combat' ? 'block' : 'none';
+
+    const inLobby = mode === 'lobby';
+    (this.hudEl.querySelector('#hud-btn-forge') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-wshop') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-magic') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-style') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-duel') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-portal') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    this.lobbyReturnBtn.style.display = mode === 'combat' ? 'inline-flex' : 'none';
+
+    if (mode !== 'lobby' && mode !== 'combat' && mode !== 'victory' && mode !== 'defeat') {
+      this.closeModal();
+    }
+  }
+
+  onHUDUpdate(s: HUDSnapshot): void {
+    this.hpText.textContent = `${s.hp} / ${s.maxHp}`;
+    const hpPct = Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100));
+    this.hpFill.style.width = `${hpPct}%`;
+    const playerCard = this.hudEl.querySelector('.hud-player');
+    if (playerCard) {
+      playerCard.classList.toggle('low-hp', s.mode === 'combat' && hpPct <= 30 && s.hp > 0);
+    }
+    this.coinText.textContent = String(s.coins);
+    this.weaponText.textContent = s.weaponName;
+    this.weaponText.style.color = ECONOMY_CONFIG.rarityColors[s.weaponRarity as keyof typeof ECONOMY_CONFIG.rarityColors] ?? '#e2e8f0';
+
+    const eqWeaponId = this.game.economy.getEquippedWeapon().def.id;
+    if (eqWeaponId !== this.lastWeaponSlotId) {
+      this.lastWeaponSlotId = eqWeaponId;
+      this.weaponSlotEl.innerHTML = getWeaponThumbHTML(eqWeaponId);
+    }
+
+    if (s.mode === 'combat') {
+      this.levelText.textContent = s.levelName.startsWith('Duel:')
+        ? `${s.levelName} · 1v1`
+        : `${s.levelName} · W${Math.min(s.waveIndex, s.totalWaves)}/${s.totalWaves} · ${s.enemiesRemaining} left`;
+    } else {
+      this.levelText.textContent = `Soulforge Village`;
+    }
+
+    if (s.bossName) {
+      this.bossWrap.style.display = 'block';
+      this.bossNameText.textContent = `${s.bossName}${s.bossPhase === 2 ? ' (PHASE 2)' : ''}`;
+      this.bossHpText.textContent = `${s.bossHp} / ${s.bossMaxHp}`;
+      this.bossFill.style.width = `${Math.max(0, Math.min(100, (s.bossHp / s.bossMaxHp) * 100))}%`;
+    } else {
+      this.bossWrap.style.display = 'none';
+    }
+
+    if (s.comboStep >= 2) {
+      this.comboEl.textContent = s.comboStep === 4 ? 'FINISHER!' : `${s.comboStep} HIT COMBO!`;
+      this.comboEl.classList.add('active');
+    } else {
+      this.comboEl.classList.remove('active');
+    }
+
+    const diffClasses = ['diff-easy', 'diff-normal', 'diff-hard', 'diff-master', 'diff-mythic'];
+    const applyDiffClass = (el: HTMLElement, difficulty?: string) => {
+      el.classList.remove(...diffClasses);
+      if (difficulty) {
+        el.classList.add(`diff-${difficulty.toLowerCase()}`);
+      }
+    };
+
+    if (!this.activeModal && s.mode === 'lobby' && s.nearbyNPC) {
+      this.interactGroup.classList.add('visible');
+      applyDiffClass(this.interactBtn);
+      this.interactBtn.querySelector('#interact-label')!.textContent = `${s.nearbyNPC.name} · ${s.nearbyNPC.role}`;
+      if (s.nearbyNPC.duelId) {
+        this.challengeBtn.style.display = 'inline-flex';
+        applyDiffClass(this.challengeBtn, s.nearbyNPC.duelDifficulty);
+        this.challengeBtn.querySelector('#challenge-label')!.textContent = `Duel · ${s.nearbyNPC.duelDifficulty}`;
+      } else {
+        this.challengeBtn.style.display = 'none';
+      }
+    } else if (!this.activeModal && s.mode === 'lobby' && s.nearbyVillager) {
+      this.interactGroup.classList.add('visible');
+      applyDiffClass(this.interactBtn, s.nearbyVillager.difficulty);
+      this.interactBtn.querySelector('#interact-label')!.textContent = `Duel ${s.nearbyVillager.name} · ${s.nearbyVillager.difficulty}`;
+      this.challengeBtn.style.display = 'none';
+    } else {
+      this.interactGroup.classList.remove('visible');
+    }
+
+    const shortSpellNames: Record<string, string> = {
+      Fireball: 'Fire',
+      'Ice Shards': 'Ice',
+      'Wind Slash': 'Wind',
+      'Lightning Strike': 'Bolt',
+      Earthquake: 'Quake',
+      'Meteor Rain': 'Meteor',
+      'Arcane Nova': 'Nova',
+      'Tempest Vortex': 'Vortex',
+      'Astral Judgment': 'Astral',
+    };
+    const magicIconHtml = s.magicName ? HUD_ICON.spark : HUD_ICON.magicLock;
+    const magicLabel = s.magicName ? (shortSpellNames[s.magicName] ?? s.magicName.slice(0, 6)) : 'Magic';
+    this.magicIconEl.innerHTML = magicIconHtml;
+    this.magicLabelEl.textContent = magicLabel;
+    this.dkMagicIconEl.innerHTML = magicIconHtml;
+    this.dkMagicLabelEl.textContent = magicLabel;
+    this.setCdOverlay(this.magicCdEl, s.magicCooldown, s.magicMaxCooldown);
+    this.setCdOverlay(this.heavyCdEl, s.heavyCooldown, s.heavyMaxCooldown);
+    this.setCdOverlay(this.dodgeCdEl, s.dodgeCooldown, s.dodgeMaxCooldown);
+    this.setCdOverlay(this.dkMagicCdEl, s.magicCooldown, s.magicMaxCooldown);
+    this.setCdOverlay(this.dkHeavyCdEl, s.heavyCooldown, s.heavyMaxCooldown);
+    this.setCdOverlay(this.dkDodgeCdEl, s.dodgeCooldown, s.dodgeMaxCooldown);
+    this.lockBtnLabel.textContent = s.lockedTargetName ? 'Locked' : 'Lock';
+    this.controlsLayer.style.display = this.activeModal ? 'none' : 'block';
+  }
+
+  private setCdOverlay(el: HTMLElement, cd: number, maxCd: number): void {
+    if (cd > 0.05) {
+      const pct = Math.max(0, Math.min(100, (cd / Math.max(0.1, maxCd)) * 100));
+      el.style.display = 'flex';
+      el.style.background = `conic-gradient(rgba(5,7,12,0.82) ${pct}%, rgba(5,7,12,0.18) ${pct}%)`;
+      el.textContent = cd.toFixed(1);
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  showDamageNumber(evt: FloatingDamageEvent): void {
+    const el = document.createElement('div');
+    el.className = `dmg-num${evt.isCrit ? ' crit' : ''}${evt.isPlayer ? ' player' : ''}`;
+    el.textContent = evt.isCrit ? `${evt.value}!` : String(evt.value);
+    el.style.left = `${evt.x}px`;
+    el.style.top = `${evt.y}px`;
+    if (evt.color) el.style.color = evt.color;
+    this.damageLayer.appendChild(el);
+    window.setTimeout(() => el.remove(), 740);
+  }
+
+  showLootNotify(notif: LootNotification): void {
+    const chip = document.createElement('div');
+    chip.className = 'loot-chip';
+    chip.style.borderLeftColor = ECONOMY_CONFIG.rarityColors[notif.rarity];
+    chip.textContent = `+${notif.qty} ${notif.name}`;
+    this.lootFeed.appendChild(chip);
+    while (this.lootFeed.children.length > 4) {
+      this.lootFeed.firstElementChild?.remove();
+    }
+    window.setTimeout(() => chip.remove(), 2900);
+  }
+
+  showToast(msg: string, tone: 'info' | 'good' | 'warn' = 'info'): void {
+    const t = document.createElement('div');
+    t.className = `toast ${tone}`;
+    t.textContent = msg;
+    this.toastHost.appendChild(t);
+    window.setTimeout(() => t.remove(), 2700);
+  }
+
+  showWaveBanner(title: string, sub?: string): void {
+    this.waveBannerTitle.textContent = title;
+    this.waveBannerSub.textContent = sub ?? '';
+    this.waveBanner.classList.add('show');
+    if (this.waveBannerTimer !== null) window.clearTimeout(this.waveBannerTimer);
+    this.waveBannerTimer = window.setTimeout(() => {
+      this.waveBanner.classList.remove('show');
+    }, 2400);
+  }
+
+  openNPC(npcId: NPCId): void {
+    this.openModal(npcId);
+  }
+
+  toggleInventory(): void {
+    if (this.activeModal === 'inventory') {
+      this.closeModal();
+    } else {
+      this.openModal('inventory');
+    }
+  }
+
+  openModal(modal: ActiveModal): void {
+    if (!modal) {
+      this.closeModal();
+      return;
+    }
+    this.game.audio.unlock();
+    this.game.audio.playUI();
+    this.activeModal = modal;
+    this.pendingSellUid = null;
+    this.confirmSellAllMats = false;
+    this.confirmReset = false;
+    this.game.setUIBlocked(true);
+    this.renderModal();
+  }
+
+  closeModal(): void {
+    this.activeModal = null;
+    this.pendingSellUid = null;
+    this.confirmSellAllMats = false;
+    this.confirmReset = false;
+    this.modalHost.style.display = 'none';
+    this.modalHost.innerHTML = '';
+    if (this.mode === 'lobby' || this.mode === 'combat') {
+      this.game.setUIBlocked(false);
+    }
+  }
+
+  showCombatSummary(summary: CombatSummary): void {
+    this.lastSummary = summary;
+    this.activeModal = null;
+    this.modalHost.style.display = 'flex';
+    this.modalHost.className = 'modal-backdrop';
+
+    const gainedEntries = Object.entries(summary.materialsGained);
+    const lootHtml =
+      gainedEntries.length > 0
+        ? gainedEntries
+            .map(([matId, qty]) => {
+              const m = getMaterial(matId);
+              const col = ECONOMY_CONFIG.rarityColors[m.rarity];
+              return `<div class="loot-chip" style="border-left-color:${col}">+${qty} ${m.name}</div>`;
+            })
+            .join('')
+        : `<p class="card-desc">No materials collected this run.</p>`;
+
+    this.modalHost.innerHTML = `
+      <div class="modal-panel" style="max-width:560px;">
+        <div class="modal-header">
+          <h2 style="color:${summary.victory ? '#4ade80' : '#f87171'}">
+            ${summary.victory ? '🏆 VICTORY!' : '💀 DEFEATED'} — ${summary.levelName}
+          </h2>
+        </div>
+        <div class="modal-body">
+          <div class="summary-stats">
+            <div class="summary-box"><div class="big">${summary.enemiesDefeated}</div><div class="lbl">Enemies Slain</div></div>
+            <div class="summary-box"><div class="big">${summary.bossDefeated ? 'YES' : 'NO'}</div><div class="lbl">${summary.bossName}</div></div>
+            <div class="summary-box"><div class="big">${summary.elapsedSeconds}s</div><div class="lbl">Time</div></div>
+          </div>
+          ${summary.nextLevelUnlocked ? `<div class="toast good" style="text-align:center;">🔓 Level ${summary.nextLevelUnlocked} Unlocked!</div>` : ''}
+          <div>
+            <h4 style="font-size:13px;margin-bottom:6px;">Materials Obtained</h4>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">${lootHtml}</div>
+          </div>
+          ${
+            !summary.victory && summary.canRevive
+              ? `<div style="display:flex;justify-content:center;margin-top:4px;">
+                   <button class="btn btn-success" id="sum-revive" style="padding:12px 24px;font-size:15px;box-shadow:0 8px 24px rgba(34,197,94,0.38);">
+                     📺 Watch Ad to Revive (Full HP)
+                   </button>
+                 </div>`
+              : !summary.victory
+                ? `<div style="text-align:center;font-size:12px;color:#94a3b8;">Revive already used this run (1 per battle).</div>`
+                : ''
+          }
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-primary" id="sum-lobby">🏠 Return to Lobby</button>
+            <button class="btn btn-secondary" id="sum-retry">🔄 ${summary.levelName.startsWith('Duel:') ? 'Rematch Duelist' : summary.victory ? 'Replay Level' : 'Retry Level'}</button>
+            ${
+              summary.victory && summary.nextLevelUnlocked
+                ? `<button class="btn btn-success" id="sum-next">⚔️ Enter Level ${summary.nextLevelUnlocked}</button>`
+                : ''
+            }
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.modalHost.querySelector('#sum-lobby')!.addEventListener('click', () => {
+      this.closeModal();
+      this.game.enterLobby();
+    });
+    this.modalHost.querySelector('#sum-retry')!.addEventListener('click', () => {
+      const duelDef = this.game.getActiveDuelistDef();
+      const id = this.lastSummary?.levelId ?? 1;
+      this.closeModal();
+      if (duelDef) {
+        this.game.startDuel(duelDef);
+      } else {
+        this.game.startLevel(id);
+      }
+    });
+    const reviveBtn = this.modalHost.querySelector('#sum-revive') as HTMLButtonElement | null;
+    if (reviveBtn) {
+      reviveBtn.addEventListener('click', () => {
+        void this.handleWatchAdToRevive(reviveBtn);
+      });
+    }
+    const nextBtn = this.modalHost.querySelector('#sum-next');
+    if (nextBtn && summary.nextLevelUnlocked) {
+      nextBtn.addEventListener('click', () => {
+        const nextId = summary.nextLevelUnlocked!;
+        this.closeModal();
+        this.game.startLevel(nextId);
+      });
+    }
+  }
+
+  private async handleWatchAdToRevive(btn: HTMLButtonElement): Promise<void> {
+    if (!this.game.canReviveCurrentRun()) return;
+    btn.disabled = true;
+    btn.textContent = '⏳ Loading Ad…';
+    this.game.audio.setPaused(true);
+
+    const res = await this.game.sdk.requestRewardedAd('soulforge-combat-revive-v1');
+    if (res.unavailable) {
+      // Local browser dev preview (real ads run inside YouTube Playables)
+      const earned = await this.showLocalAdPreviewModal();
+      this.game.audio.setPaused(false);
+      if (earned) {
+        this.closeModal();
+        this.game.revivePlayer();
+      } else {
+        btn.disabled = false;
+        btn.textContent = '📺 Watch Ad to Revive (Full HP)';
+        this.showToast('Ad cancelled — revive not granted.', 'warn');
+      }
+      return;
+    }
+
+    this.game.audio.setPaused(false);
+    if (res.earned) {
+      this.closeModal();
+      this.game.revivePlayer();
+    } else {
+      btn.disabled = false;
+      btn.textContent = '📺 Watch Ad to Revive (Full HP)';
+      this.showToast(res.error ? `Ad unavailable: ${res.error}` : 'Ad dismissed — revive not granted.', 'warn');
+    }
+  }
+
+  private showLocalAdPreviewModal(): Promise<boolean> {
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-backdrop';
+      overlay.style.zIndex = '80';
+      let remaining = 3;
+      overlay.innerHTML = `
+        <div class="modal-panel" style="max-width:400px;text-align:center;">
+          <div class="modal-header" style="justify-content:center;">
+            <h2>📺 Rewarded Ad Preview</h2>
+          </div>
+          <div class="modal-body" style="align-items:center;">
+            <p class="card-desc">Local dev simulation (real ads run via <code>ytgame.ads.requestRewardedAd</code> inside YouTube Playables).</p>
+            <div style="font-size:38px;font-weight:900;color:#fde047;" id="ad-cd">${remaining}</div>
+            <div class="progress-track" style="width:100%;">
+              <div class="progress-fill" id="ad-bar" style="width:0%;transition:width 0.95s linear;"></div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="ad-cancel">✕ Close Early (No Revive)</button>
+          </div>
+        </div>
+      `;
+      this.root.appendChild(overlay);
+      const cdEl = overlay.querySelector('#ad-cd')!;
+      const barEl = overlay.querySelector('#ad-bar') as HTMLElement;
+      window.setTimeout(() => { barEl.style.width = '33%'; }, 40);
+
+      let done = false;
+      const finish = (earned: boolean) => {
+        if (done) return;
+        done = true;
+        window.clearInterval(timer);
+        overlay.remove();
+        resolve(earned);
+      };
+
+      const timer = window.setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          finish(true);
+          return;
+        }
+        cdEl.textContent = String(remaining);
+        barEl.style.width = `${((3 - remaining) / 3) * 100}%`;
+      }, 1000);
+
+      overlay.querySelector('#ad-cancel')!.addEventListener('click', () => finish(false));
+    });
+  }
+
+  private renderModal(): void {
+    if (!this.activeModal) return;
+    this.modalHost.style.display = 'flex';
+    this.modalHost.className = 'modal-backdrop';
+
+    let title = '';
+    let body = '';
+
+    switch (this.activeModal) {
+      case 'blacksmith':
+        title = '⚒️ Master Kuro — Blacksmith Forge';
+        body = this.renderBlacksmithBody();
+        break;
+      case 'weapon_merchant':
+        title = '⚔️ Rina Steel — Weapon Marketplace';
+        body = this.renderWeaponMerchantBody();
+        break;
+      case 'magic_merchant':
+        title = '✨ Sage Lyra — Magic Shop';
+        body = this.renderMagicShopBody();
+        break;
+      case 'material_merchant':
+        title = '💎 Torin — Material Merchant';
+        body = this.renderMaterialMerchantBody();
+        break;
+      case 'level_guide':
+        title = '🌀 Realm Portal — Level Select';
+        body = this.renderLevelSelectBody();
+        break;
+      case 'style_shop':
+        title = '🎨 Hero Wardrobe — Funky Style Shop';
+        body = this.renderStyleShopBody();
+        break;
+      case 'duels':
+        title = '⚔️ Soulforge Duel Arena — Challenge NPCs';
+        body = this.renderDuelsBody();
+        break;
+      case 'inventory':
+        title = '🎒 Inventory';
+        body = this.renderInventoryBody();
+        break;
+      case 'settings':
+        title = '⚙️ Settings';
+        body = this.renderSettingsBody();
+        break;
+      case 'controls':
+        title = '🎮 Controls';
+        body = this.renderControlsBody();
+        break;
+      case 'credits':
+        title = '⭐ Credits';
+        body = this.renderCreditsBody();
+        break;
+    }
+
+    const duelTarget = this.activeModal ? getDuelistByNPC(this.activeModal) : undefined;
+    const duelBtnHtml = duelTarget
+      ? `<button class="btn btn-danger btn-sm" id="modal-duel-npc" data-duel="${duelTarget.id}">⚔️ Duel ${duelTarget.name}</button>`
+      : '';
+
+    this.modalHost.innerHTML = `
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2>${title}</h2>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            ${duelBtnHtml}
+            <span class="coin-pill">🪙 ${this.game.save.data.coins}</span>
+            <button class="btn btn-secondary btn-sm" id="modal-close">✕ Close</button>
+          </div>
+        </div>
+        <div class="modal-body">${body}</div>
+      </div>
+    `;
+
+    this.modalHost.querySelector('#modal-close')!.addEventListener('click', () => this.closeModal());
+    this.bindModalActions();
+  }
+
+  private renderBlacksmithBody(): string {
+    const cards = RECIPES.map((r) => {
+      const w = getWeapon(r.weaponId);
+      const col = ECONOMY_CONFIG.rarityColors[w.rarity];
+      const check = this.game.economy.canCraft(r);
+      const reqs = r.ingredients
+        .map((ing) => {
+          const m = getMaterial(ing.materialId);
+          const have = this.game.economy.getMaterialQty(ing.materialId);
+          const ok = have >= ing.qty;
+          return `<div class="${ok ? 'req-ok' : 'req-miss'}">${ok ? '✓' : '✗'} ${m.name}: ${have} / ${ing.qty}</div>`;
+        })
+        .join('');
+
+      return `
+        <div class="item-card">
+          <div class="card-header-with-thumb">
+            ${getWeaponThumbHTML(w.id)}
+            <div class="card-header-meta">
+              <div class="card-title-row">
+                <span class="card-name" style="color:${col}">${w.name}</span>
+              </div>
+              <span class="rarity-tag" style="color:${col};align-self:flex-start;">${ECONOMY_CONFIG.rarityLabels[w.rarity]}</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <span>DMG ${w.damage}</span>
+            <span>SPD ${Math.round(w.attackSpeed * 100)}%</span>
+            <span>CRIT ${Math.round(w.critChance * 100)}%</span>
+            <span style="color:var(--gold)">Sell: ${w.sellPrice}🪙</span>
+          </div>
+          <div class="card-desc">${w.passiveLabel} · ${r.craftHint}</div>
+          <div class="req-list">${reqs}</div>
+          <div class="card-actions">
+            <button class="btn btn-primary btn-sm" data-craft="${r.id}" ${check.ok ? '' : 'disabled'}>
+              ⚒️ Forge Sword
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <p class="card-desc">Gather materials from combat waves & bosses to forge swords. Sell forged swords to Rina Steel to earn coins for Magic!</p>
+      <div class="card-grid">${cards}</div>
+    `;
+  }
+
+  private renderWeaponMerchantBody(): string {
+    const tabs = `
+      <div class="modal-tabs">
+        <button class="btn btn-sm ${this.weaponShopTab === 'sell' ? 'btn-primary' : 'btn-secondary'}" data-wtab="sell">💰 Sell Forged Swords</button>
+        <button class="btn btn-sm ${this.weaponShopTab === 'buy' ? 'btn-primary' : 'btn-secondary'}" data-wtab="buy">🛒 Buy Swords</button>
+      </div>
+    `;
+
+    if (this.weaponShopTab === 'sell') {
+      const eq = this.game.economy.getEquippedWeapon().def;
+      const cards = this.game.save.data.weapons
+        .map((ow) => {
+          const w = getWeapon(ow.defId);
+          const col = ECONOMY_CONFIG.rarityColors[w.rarity];
+          const isEq = ow.uid === this.game.save.data.equippedWeaponUid;
+          const diff = w.damage - eq.damage;
+          const confirming = this.pendingSellUid === ow.uid;
+          return `
+            <div class="item-card ${isEq ? 'equipped' : ''}">
+              <div class="card-header-with-thumb">
+                ${getWeaponThumbHTML(w.id)}
+                <div class="card-header-meta">
+                  <div class="card-title-row">
+                    <span class="card-name" style="color:${col}">${w.name}</span>
+                  </div>
+                  <span class="rarity-tag" style="color:${col};align-self:flex-start;">${isEq ? 'EQUIPPED' : w.rarity}</span>
+                </div>
+              </div>
+              <div class="stat-row">
+                <span>DMG ${w.damage} (${diff >= 0 ? '+' : ''}${diff})</span>
+                <span>CRIT ${Math.round(w.critChance * 100)}%</span>
+                <span style="color:var(--gold)">Value: ${w.sellPrice}🪙</span>
+              </div>
+              <div class="card-desc">${w.passiveLabel}</div>
+              <div class="card-actions">
+                ${
+                  isEq
+                    ? `<button class="btn btn-secondary btn-sm" disabled>Equipped</button>`
+                    : confirming
+                      ? `<button class="btn btn-danger btn-sm" data-sell-confirm="${ow.uid}">Confirm Sell (${w.sellPrice}🪙)</button>
+                         <button class="btn btn-secondary btn-sm" data-sell-cancel="1">Cancel</button>`
+                      : `<button class="btn btn-success btn-sm" data-sell="${ow.uid}" data-rarity="${w.rarity}">Sell for ${w.sellPrice}🪙</button>
+                         <button class="btn btn-secondary btn-sm" data-equip-weapon="${ow.uid}">Equip</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      return `${tabs}<p class="card-desc">Selling forged swords is the main way to earn coins for unlocking elemental magic.</p><div class="card-grid">${cards}</div>`;
+    }
+
+    const buyCards = ECONOMY_CONFIG.weaponMerchantStock
+      .map((id) => {
+        const w = getWeapon(id);
+        const col = ECONOMY_CONFIG.rarityColors[w.rarity];
+        const canAfford = this.game.save.data.coins >= (w.buyPrice ?? 99999);
+        return `
+          <div class="item-card">
+            <div class="card-header-with-thumb">
+              ${getWeaponThumbHTML(w.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row">
+                  <span class="card-name" style="color:${col}">${w.name}</span>
+                </div>
+                <span class="rarity-tag" style="color:${col};align-self:flex-start;">${w.rarity}</span>
+              </div>
+            </div>
+            <div class="stat-row"><span>DMG ${w.damage}</span><span>SPD ${Math.round(w.attackSpeed * 100)}%</span><span>Sell ${w.sellPrice}🪙</span></div>
+            <div class="card-desc">${w.description}</div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm" data-buy-weapon="${w.id}" ${canAfford ? '' : 'disabled'}>Buy (${w.buyPrice}🪙)</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    return `${tabs}<div class="card-grid">${buyCards}</div>`;
+  }
+
+  private renderMagicShopBody(): string {
+    const cards = this.game.economy
+      .getAllMagic()
+      .map((m) => {
+        const lvl = this.game.save.data.unlockedMagic[m.id] ?? 0;
+        const unlocked = lvl > 0;
+        const isEq = this.game.save.data.equippedMagicId === m.id;
+        const dmg = unlocked ? m.damage + (lvl - 1) * m.upgradeDamagePerLevel : m.damage;
+        const upgCost = unlocked ? this.game.economy.getMagicUpgradeCost(m, lvl) : 0;
+        const req = this.game.economy.checkMagicUnlock(m);
+        const canBuy = req.unlocked && this.game.save.data.coins >= m.price;
+        const canUpg = unlocked && lvl < m.maxLevel && this.game.save.data.coins >= upgCost;
+
+        return `
+          <div class="item-card ${isEq ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getMagicThumbHTML(m.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row">
+                  <span class="card-name">${m.name}</span>
+                </div>
+                <span class="rarity-tag" style="color:${m.color};align-self:flex-start;">${unlocked ? `Lv.${lvl}/${m.maxLevel}` : 'LOCKED'}</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span>DMG ${dmg}</span>
+              <span>CD ${m.cooldown}s</span>
+              <span>${m.element.toUpperCase()}</span>
+            </div>
+            <div class="card-desc">${m.description}</div>
+            ${!unlocked && !req.unlocked ? `<div class="req-miss" style="font-size:11px;font-weight:700;">🔒 Requirement: ${req.reason}</div>` : ''}
+            <div class="card-actions">
+              ${
+                !unlocked
+                  ? `<button class="btn btn-primary btn-sm" data-buy-magic="${m.id}" ${canBuy ? '' : 'disabled'}>${req.unlocked ? `Unlock (${m.price}🪙)` : `Locked (${m.price}🪙)`}</button>`
+                  : `
+                    <button class="btn ${isEq ? 'btn-success' : 'btn-secondary'} btn-sm" data-equip-magic="${m.id}" ${isEq ? 'disabled' : ''}>
+                      ${isEq ? 'Equipped' : 'Equip'}
+                    </button>
+                    ${
+                      lvl < m.maxLevel
+                        ? `<button class="btn btn-primary btn-sm" data-upg-magic="${m.id}" ${canUpg ? '' : 'disabled'}>Upgrade (${upgCost}🪙)</button>`
+                        : `<span style="font-size:11px;color:var(--gold);font-weight:800;">MAX</span>`
+                    }
+                  `
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <p class="card-desc">Magic abilities can <strong>only</strong> be unlocked using coins earned from selling forged equipment.</p>
+      <div class="card-grid">${cards}</div>
+    `;
+  }
+
+  private renderMaterialMerchantBody(): string {
+    const tabs = `
+      <div class="modal-tabs">
+        <button class="btn btn-sm ${this.matShopTab === 'buy' ? 'btn-primary' : 'btn-secondary'}" data-mtab="buy">🛒 Buy Common Materials</button>
+        <button class="btn btn-sm ${this.matShopTab === 'sell' ? 'btn-primary' : 'btn-secondary'}" data-mtab="sell">💰 Sell Owned Materials</button>
+      </div>
+    `;
+
+    if (this.matShopTab === 'buy') {
+      const cards = ECONOMY_CONFIG.materialBuyEnabled
+        .map((id) => {
+          const m = getMaterial(id);
+          const col = ECONOMY_CONFIG.rarityColors[m.rarity];
+          const have = this.game.economy.getMaterialQty(m.id);
+          const canBuy = this.game.save.data.coins >= (m.buyPrice ?? 9999);
+          return `
+            <div class="item-card">
+              <div class="card-header-with-thumb">
+                ${getMaterialThumbHTML(m.id)}
+                <div class="card-header-meta">
+                  <div class="card-title-row">
+                    <span class="card-name" style="color:${col}">${m.name}</span>
+                  </div>
+                  <span class="rarity-tag" style="align-self:flex-start;">Owned: ${have}</span>
+                </div>
+              </div>
+              <div class="card-desc">${m.description}</div>
+              <div class="card-actions">
+                <button class="btn btn-primary btn-sm" data-buy-mat="${m.id}" ${canBuy ? '' : 'disabled'}>Buy 1 (${m.buyPrice}🪙)</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      return `${tabs}<p class="card-desc">Rare, Epic, and Legendary materials can only be dropped by tough enemies & bosses.</p><div class="card-grid">${cards}</div>`;
+    }
+
+    const ownedMats = MATERIALS.filter((m) => this.game.economy.getMaterialQty(m.id) > 0);
+    if (ownedMats.length === 0) {
+      return `${tabs}<p class="card-desc">Your material pouch is empty. Enter a level to gather loot!</p>`;
+    }
+    const { count: totalCount, totalCoins } = this.game.economy.getTotalMaterialsSellValue();
+    const sellAllBar = `
+      <div class="setting-row" style="padding:10px 14px;">
+        <span>Total Pouch Value: <strong>${totalCount}</strong> items (<span class="coin-pill">🪙 ${totalCoins}</span>)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${
+            this.confirmSellAllMats
+              ? `<button class="btn btn-danger btn-sm" id="btn-sell-all-mats-confirm">Confirm Sell All (${totalCoins}🪙)</button>
+                 <button class="btn btn-secondary btn-sm" id="btn-sell-all-mats-cancel">Cancel</button>`
+              : `<button class="btn btn-success btn-sm" id="btn-sell-all-mats">💰 Sell All Items (${totalCoins}🪙)</button>`
+          }
+        </div>
+      </div>
+    `;
+    const cards = ownedMats
+      .map((m) => {
+        const col = ECONOMY_CONFIG.rarityColors[m.rarity];
+        const qty = this.game.economy.getMaterialQty(m.id);
+        const stackTotal = m.sellPrice * qty;
+        return `
+          <div class="item-card">
+            <div class="card-header-with-thumb">
+              ${getMaterialThumbHTML(m.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row">
+                  <span class="card-name" style="color:${col}">${m.name}</span>
+                </div>
+                <span class="rarity-tag" style="align-self:flex-start;">×${qty}</span>
+              </div>
+            </div>
+            <div class="card-desc">Sells for ${m.sellPrice}🪙 each (Stack: ${stackTotal}🪙)</div>
+            <div class="card-actions">
+              <button class="btn btn-success btn-sm" data-sell-mat="${m.id}">Sell 1 (${m.sellPrice}🪙)</button>
+              <button class="btn btn-primary btn-sm" data-sell-mat-all="${m.id}">Sell All (${stackTotal}🪙)</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    return `${tabs}${sellAllBar}<div class="card-grid">${cards}</div>`;
+  }
+
+  private renderLevelSelectBody(): string {
+    const eqW = this.game.economy.getEquippedWeapon().def;
+    const cards = LEVELS.map((lvl) => {
+      const unlocked = lvl.id <= this.game.save.data.unlockedLevel;
+      const cleared = this.game.save.data.completedLevels.includes(lvl.id);
+      const boss = getEnemyDef(lvl.bossId);
+      const powerOk = eqW.damage >= lvl.recommendedPower;
+      return `
+        <div class="item-card ${cleared ? 'equipped' : ''}">
+          <div class="card-header-with-thumb">
+            ${getLevelThumbHTML(lvl)}
+            <div class="card-header-meta">
+              <div class="card-title-row">
+                <span class="card-name">Lv.${lvl.id}: ${lvl.name}</span>
+              </div>
+              <span class="rarity-tag" style="color:${unlocked ? (cleared ? '#4ade80' : '#38bdf8') : '#94a3b8'};align-self:flex-start;">
+                ${cleared ? 'CLEARED' : unlocked ? lvl.difficulty : 'LOCKED'}
+              </span>
+            </div>
+          </div>
+          <div class="card-desc">${lvl.description}</div>
+          <div class="stat-row">
+            <span>Boss: ${boss.name}</span>
+            <span style="color:${powerOk ? '#86efac' : '#fca5a5'}">Rec. DMG: ${lvl.recommendedPower} (You: ${eqW.damage})</span>
+          </div>
+          <div class="card-actions">
+            <button class="btn ${unlocked ? 'btn-primary' : 'btn-secondary'} btn-sm" data-enter-level="${lvl.id}" ${unlocked ? '' : 'disabled'}>
+              ${unlocked ? '⚔️ Enter Battle' : '🔒 Locked'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return `<div class="card-grid">${cards}</div>`;
+  }
+
+  private renderDuelsBody(): string {
+    const eqW = this.game.economy.getEquippedWeapon().def;
+    const diffColor: Record<string, string> = {
+      Easy: '#4ade80',
+      Normal: '#38bdf8',
+      Hard: '#f97316',
+      Master: '#c084fc',
+      Mythic: '#fde047',
+    };
+    const cards = DUELISTS.map((d) => {
+      const w = getWeapon(d.weaponId);
+      const wins = this.game.save.data.duelWins[d.id] ?? 0;
+      const spells = d.magicIds.map((mid) => {
+        const m = getMagic(mid);
+        return m ? `${m.icon} ${m.name}` : mid;
+      }).join(' · ');
+      const rewards = d.rewards.map((r) => `${getMaterial(r.materialId).name} ×${r.qty}`).join(', ');
+      const col = diffColor[d.difficulty] ?? '#38bdf8';
+      const powerOk = eqW.damage >= d.recommendedPower;
+
+      return `
+        <div class="item-card ${wins > 0 ? 'equipped' : ''}">
+          <div class="card-header-with-thumb">
+            ${getWeaponThumbHTML(w.id)}
+            <div class="card-header-meta">
+              <div class="card-title-row">
+                <span class="card-name">${d.name}</span>
+              </div>
+              <span class="rarity-tag" style="color:${col};align-self:flex-start;">
+                ${d.difficulty}${wins > 0 ? ` · 🏆 ${wins}W` : ''}
+              </span>
+            </div>
+          </div>
+          <div class="card-desc"><strong>${d.title}</strong> · Wields <span style="color:${ECONOMY_CONFIG.rarityColors[w.rarity]}">${w.name}</span></div>
+          <div class="stat-row">
+            <span>HP ${d.maxHp}</span>
+            <span style="color:${powerOk ? '#86efac' : '#fca5a5'}">Rec. DMG: ${d.recommendedPower}</span>
+          </div>
+          <div class="card-desc">✨ Spells: ${spells}</div>
+          <div class="card-desc" style="color:#fde68a;">🎁 Rewards: ${rewards}</div>
+          <div class="card-actions">
+            <button class="btn btn-danger btn-sm" data-duel="${d.id}">⚔️ Challenge ${d.name}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return `<p class="card-desc">Test your skills in 1v1 duels against Soulforge's residents! Each NPC wields their own funky sword & real magic spells with scaling difficulty and rare material rewards.</p><div class="card-grid">${cards}</div>`;
+  }
+
+  private renderStyleShopBody(): string {
+    const slots: Array<{ id: CosmeticSlot; label: string }> = [
+      { id: 'hat', label: '👑 Hats' },
+      { id: 'cape', label: '🪽 Capes & Wings' },
+      { id: 'outfit', label: '🥋 Outfits' },
+      { id: 'pants', label: '🥾 Pants & Boots' },
+    ];
+    const tabs = `<div class="modal-tabs">${slots
+      .map(
+        (s) =>
+          `<button class="btn btn-sm ${this.styleTab === s.id ? 'btn-primary' : 'btn-secondary'}" data-stab="${s.id}">${s.label}</button>`
+      )
+      .join('')}</div>`;
+
+    const equippedId = this.game.save.data.equippedCosmetics[this.styleTab];
+    const cards = this.game.economy
+      .getAllCosmetics()
+      .filter((c) => c.slot === this.styleTab)
+      .map((c) => {
+        const col = ECONOMY_CONFIG.rarityColors[c.rarity];
+        const owned = this.game.economy.ownsCosmetic(c.id);
+        const isEq = equippedId === c.id;
+        const canAfford = this.game.save.data.coins >= c.price;
+        return `
+          <div class="item-card ${isEq ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getCosmeticThumbHTML(c.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row">
+                  <span class="card-name" style="color:${col}">${c.name}</span>
+                </div>
+                <span class="rarity-tag" style="color:${col};align-self:flex-start;">${isEq ? 'EQUIPPED' : c.rarity}</span>
+              </div>
+            </div>
+            <div class="card-desc">${c.description}</div>
+            <div class="card-actions">
+              ${
+                owned
+                  ? `<button class="btn ${isEq ? 'btn-success' : 'btn-primary'} btn-sm" data-equip-cos="${c.id}" ${isEq ? 'disabled' : ''}>${isEq ? 'Equipped' : 'Wear'}</button>`
+                  : `<button class="btn btn-primary btn-sm" data-buy-cos="${c.id}" ${canAfford ? '' : 'disabled'}>Buy (${c.price}🪙)</button>`
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    return `${tabs}<p class="card-desc">Customize your 3D hero with funky hats, wings, armor, and boots using coins from selling forged swords!</p><div class="card-grid">${cards}</div>`;
+  }
+
+  private renderInventoryBody(): string {
+    const tabs = `
+      <div class="modal-tabs">
+        <button class="btn btn-sm ${this.invTab === 'weapons' ? 'btn-primary' : 'btn-secondary'}" data-itab="weapons">⚔️ Swords (${this.game.save.data.weapons.length})</button>
+        <button class="btn btn-sm ${this.invTab === 'materials' ? 'btn-primary' : 'btn-secondary'}" data-itab="materials">💎 Materials</button>
+        <button class="btn btn-sm ${this.invTab === 'magic' ? 'btn-primary' : 'btn-secondary'}" data-itab="magic">✨ Magic (${Object.keys(this.game.save.data.unlockedMagic).length})</button>
+      </div>
+    `;
+
+    if (this.invTab === 'weapons') {
+      const cards = this.game.save.data.weapons
+        .map((ow) => {
+          const w = getWeapon(ow.defId);
+          const col = ECONOMY_CONFIG.rarityColors[w.rarity];
+          const isEq = ow.uid === this.game.save.data.equippedWeaponUid;
+          return `
+            <div class="item-card ${isEq ? 'equipped' : ''}">
+              <div class="card-header-with-thumb">
+                ${getWeaponThumbHTML(w.id)}
+                <div class="card-header-meta">
+                  <div class="card-title-row">
+                    <span class="card-name" style="color:${col}">${w.name}</span>
+                  </div>
+                  <span class="rarity-tag" style="color:${col};align-self:flex-start;">${isEq ? 'EQUIPPED' : w.rarity}</span>
+                </div>
+              </div>
+              <div class="stat-row"><span>DMG ${w.damage}</span><span>SPD ${Math.round(w.attackSpeed * 100)}%</span><span>CRIT ${Math.round(w.critChance * 100)}%</span></div>
+              <div class="card-desc">${w.passiveLabel}</div>
+              <div class="card-actions">
+                <button class="btn ${isEq ? 'btn-success' : 'btn-primary'} btn-sm" data-equip-weapon="${ow.uid}" ${isEq ? 'disabled' : ''}>
+                  ${isEq ? 'Equipped' : 'Equip Sword'}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      return `${tabs}<div class="card-grid">${cards}</div>`;
+    }
+
+    if (this.invTab === 'materials') {
+      const list = MATERIALS.filter((m) => this.game.economy.getMaterialQty(m.id) > 0);
+      if (list.length === 0) {
+        return `${tabs}<p class="card-desc">No materials yet. Defeat enemies in combat realms to collect crafting drops!</p>`;
+      }
+      const cards = list
+        .map((m) => {
+          const col = ECONOMY_CONFIG.rarityColors[m.rarity];
+          return `
+            <div class="item-card">
+              <div class="card-header-with-thumb">
+                ${getMaterialThumbHTML(m.id)}
+                <div class="card-header-meta">
+                  <div class="card-title-row">
+                    <span class="card-name" style="color:${col}">${m.name}</span>
+                  </div>
+                  <span class="rarity-tag" style="align-self:flex-start;">×${this.game.economy.getMaterialQty(m.id)}</span>
+                </div>
+              </div>
+              <div class="card-desc">${m.description}</div>
+            </div>
+          `;
+        })
+        .join('');
+      return `${tabs}<div class="card-grid">${cards}</div>`;
+    }
+
+    const ids = Object.keys(this.game.save.data.unlockedMagic);
+    if (ids.length === 0) {
+      return `${tabs}<p class="card-desc">No magic unlocked yet. Forge & sell swords, then visit Sage Lyra in the lobby!</p>`;
+    }
+    const cards = ids
+      .map((id) => {
+        const m = getMagic(id)!;
+        const lvl = this.game.save.data.unlockedMagic[id];
+        const isEq = this.game.save.data.equippedMagicId === id;
+        return `
+          <div class="item-card ${isEq ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getMagicThumbHTML(m.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row">
+                  <span class="card-name">${m.name}</span>
+                </div>
+                <span class="rarity-tag" style="align-self:flex-start;">Lv.${lvl}</span>
+              </div>
+            </div>
+            <div class="card-desc">${m.description}</div>
+            <div class="card-actions">
+              <button class="btn ${isEq ? 'btn-success' : 'btn-primary'} btn-sm" data-equip-magic="${m.id}" ${isEq ? 'disabled' : ''}>
+                ${isEq ? 'Equipped' : 'Equip'}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    return `${tabs}<div class="card-grid">${cards}</div>`;
+  }
+
+  private renderSettingsBody(): string {
+    const s = this.game.save.data.settings;
+    return `
+      <div class="setting-row"><span>SFX Volume</span><input type="range" id="set-sfx" min="0" max="1" step="0.05" value="${s.sfxVolume}" /></div>
+      <div class="setting-row"><span>Music Volume</span><input type="range" id="set-music" min="0" max="1" step="0.05" value="${s.musicVolume}" /></div>
+      <div class="setting-row">
+        <span>Graphics Quality</span>
+        <select id="set-quality">
+          <option value="low" ${s.quality === 'low' ? 'selected' : ''}>Low (Best Battery)</option>
+          <option value="medium" ${s.quality === 'medium' ? 'selected' : ''}>Medium</option>
+          <option value="high" ${s.quality === 'high' ? 'selected' : ''}>High</option>
+        </select>
+      </div>
+      <div class="setting-row"><span>Camera Sensitivity</span><input type="range" id="set-sens" min="0.4" max="2.2" step="0.1" value="${s.cameraSensitivity}" /></div>
+      <div class="setting-row"><span>Screen Shake</span><input type="checkbox" id="set-shake" ${s.screenShake ? 'checked' : ''} /></div>
+      <div class="setting-row"><span>Performance Mode</span><input type="checkbox" id="set-perf" ${s.performanceMode ? 'checked' : ''} /></div>
+      <div class="setting-row">
+        <span>Save Data</span>
+        <div style="display:flex;gap:8px;">
+          ${
+            this.confirmReset
+              ? `<button class="btn btn-danger btn-sm" id="btn-reset-confirm">Confirm Reset</button>
+                 <button class="btn btn-secondary btn-sm" id="btn-reset-cancel">Cancel</button>`
+              : `<button class="btn btn-danger btn-sm" id="btn-reset">Reset Progress</button>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  private renderControlsBody(): string {
+    return `
+      <div class="item-card">
+        <div class="card-name">Desktop Controls</div>
+        <div class="card-desc">
+          <strong>WASD / Arrows:</strong> Move &nbsp;·&nbsp; <strong>Right-drag:</strong> Rotate Camera<br/>
+          <strong>Left Click / J:</strong> Light Slash (4-Hit Combo)<br/>
+          <strong>Right Click / K:</strong> Heavy Slam Attack<br/>
+          <strong>Space:</strong> Jump &nbsp;·&nbsp; <strong>Shift:</strong> Directional Dodge (i-frames)<br/>
+          <strong>Q:</strong> Cast Equipped Magic &nbsp;·&nbsp; <strong>E:</strong> Interact with NPC<br/>
+          <strong>F:</strong> Lock-on Target &nbsp;·&nbsp; <strong>Tab:</strong> Inventory
+        </div>
+      </div>
+      <div class="item-card">
+        <div class="card-name">Mobile Touch Controls</div>
+        <div class="card-desc">
+          Use the left virtual thumbstick to move, drag empty screen area to rotate camera, and tap the right multitouch buttons for Slash, Heavy, Dash, Jump, Magic, and Lock-On.
+        </div>
+      </div>
+    `;
+  }
+
+  private renderCreditsBody(): string {
+    return GAME_CONFIG.credits.map((line) => `<div class="item-card"><div class="card-desc" style="color:#e2e8f0;font-size:13px;">${line}</div></div>`).join('');
+  }
+
+  private bindModalActions(): void {
+    const qAll = (sel: string, fn: (el: HTMLElement) => void) => {
+      this.modalHost.querySelectorAll(sel).forEach((el) => {
+        el.addEventListener('click', () => fn(el as HTMLElement));
+      });
+    };
+
+    qAll('[data-craft]', (el) => {
+      const res = this.game.economy.forgeWeapon(el.dataset.craft!);
+      if (res.ok) {
+        this.game.audio.playForge();
+        this.showToast(res.message, 'good');
+      } else {
+        this.showToast(res.message, 'warn');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-wtab]', (el) => {
+      this.weaponShopTab = el.dataset.wtab as 'sell' | 'buy';
+      this.pendingSellUid = null;
+      this.renderModal();
+    });
+
+    qAll('[data-mtab]', (el) => {
+      this.matShopTab = el.dataset.mtab as 'buy' | 'sell';
+      this.confirmSellAllMats = false;
+      this.renderModal();
+    });
+
+    qAll('[data-itab]', (el) => {
+      this.invTab = el.dataset.itab as 'weapons' | 'materials' | 'magic';
+      this.renderModal();
+    });
+
+    qAll('[data-stab]', (el) => {
+      this.styleTab = el.dataset.stab as CosmeticSlot;
+      this.renderModal();
+    });
+
+    qAll('[data-buy-cos]', (el) => {
+      const res = this.game.economy.buyCosmetic(el.dataset.buyCos!);
+      if (res.ok) {
+        this.game.audio.playCoin();
+        this.game.refreshCosmetics();
+        this.showToast(res.message, 'good');
+      } else {
+        this.showToast(res.message, 'warn');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-equip-cos]', (el) => {
+      const res = this.game.economy.equipCosmetic(el.dataset.equipCos!);
+      if (res.ok) {
+        this.game.audio.playUI();
+        this.game.refreshCosmetics();
+        this.showToast(res.message, 'good');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-sell]', (el) => {
+      const uid = el.dataset.sell!;
+      const rarity = el.dataset.rarity!;
+      if (rarity === 'rare' || rarity === 'epic' || rarity === 'legendary') {
+        this.pendingSellUid = uid;
+        this.renderModal();
+        return;
+      }
+      const res = this.game.economy.sellWeapon(uid);
+      if (res.ok) {
+        this.game.audio.playCoin();
+        this.showToast(res.message, 'good');
+      } else {
+        this.showToast(res.message, 'warn');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-sell-confirm]', (el) => {
+      const res = this.game.economy.sellWeapon(el.dataset.sellConfirm!);
+      this.pendingSellUid = null;
+      if (res.ok) {
+        this.game.audio.playCoin();
+        this.showToast(res.message, 'good');
+      } else {
+        this.showToast(res.message, 'warn');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-sell-cancel]', () => {
+      this.pendingSellUid = null;
+      this.renderModal();
+    });
+
+    qAll('[data-buy-weapon]', (el) => {
+      const res = this.game.economy.buyWeapon(el.dataset.buyWeapon!);
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      if (res.ok) this.game.audio.playCoin();
+      this.renderModal();
+    });
+
+    qAll('[data-equip-weapon]', (el) => {
+      const res = this.game.economy.equipWeapon(el.dataset.equipWeapon!);
+      if (res.ok) {
+        this.game.audio.playUI();
+        this.game.refreshEquippedWeapon();
+        this.showToast(res.message, 'good');
+      }
+      this.renderModal();
+    });
+
+    qAll('[data-buy-magic]', (el) => {
+      const res = this.game.economy.buyMagic(el.dataset.buyMagic!);
+      if (res.ok) this.game.audio.playMagic('wind');
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-upg-magic]', (el) => {
+      const res = this.game.economy.upgradeMagic(el.dataset.upgMagic!);
+      if (res.ok) this.game.audio.playForge();
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-equip-magic]', (el) => {
+      const res = this.game.economy.equipMagic(el.dataset.equipMagic!);
+      if (res.ok) this.game.audio.playUI();
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-buy-mat]', (el) => {
+      const res = this.game.economy.buyMaterial(el.dataset.buyMat!, 1);
+      if (res.ok) this.game.audio.playCoin();
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-sell-mat]', (el) => {
+      const res = this.game.economy.sellMaterial(el.dataset.sellMat!, 1);
+      if (res.ok) this.game.audio.playCoin();
+      this.confirmSellAllMats = false;
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-sell-mat-all]', (el) => {
+      const id = el.dataset.sellMatAll!;
+      const qty = this.game.economy.getMaterialQty(id);
+      const res = this.game.economy.sellMaterial(id, qty);
+      if (res.ok) this.game.audio.playCoin();
+      this.confirmSellAllMats = false;
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    this.modalHost.querySelector('#btn-sell-all-mats')?.addEventListener('click', () => {
+      this.confirmSellAllMats = true;
+      this.renderModal();
+    });
+    this.modalHost.querySelector('#btn-sell-all-mats-cancel')?.addEventListener('click', () => {
+      this.confirmSellAllMats = false;
+      this.renderModal();
+    });
+    this.modalHost.querySelector('#btn-sell-all-mats-confirm')?.addEventListener('click', () => {
+      const res = this.game.economy.sellAllMaterials();
+      if (res.ok) this.game.audio.playCoin();
+      this.confirmSellAllMats = false;
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-enter-level]', (el) => {
+      const id = Number(el.dataset.enterLevel);
+      this.closeModal();
+      this.game.startLevel(id);
+    });
+
+    qAll('[data-duel]', (el) => {
+      const duelId = el.dataset.duel!;
+      this.closeModal();
+      this.game.startDuel(duelId);
+    });
+
+    // Settings bindings
+    const sfx = this.modalHost.querySelector('#set-sfx') as HTMLInputElement | null;
+    const music = this.modalHost.querySelector('#set-music') as HTMLInputElement | null;
+    const qual = this.modalHost.querySelector('#set-quality') as HTMLSelectElement | null;
+    const sens = this.modalHost.querySelector('#set-sens') as HTMLInputElement | null;
+    const shake = this.modalHost.querySelector('#set-shake') as HTMLInputElement | null;
+    const perf = this.modalHost.querySelector('#set-perf') as HTMLInputElement | null;
+
+    if (sfx) sfx.addEventListener('input', () => {
+      this.game.save.data.settings.sfxVolume = Number(sfx.value);
+      this.game.applySettings();
+      this.game.save.scheduleSave();
+    });
+    if (music) music.addEventListener('input', () => {
+      this.game.save.data.settings.musicVolume = Number(music.value);
+      this.game.applySettings();
+      this.game.save.scheduleSave();
+    });
+    if (qual) qual.addEventListener('change', () => {
+      this.game.save.data.settings.quality = qual.value as 'low' | 'medium' | 'high';
+      this.game.applySettings();
+      this.game.save.scheduleSave();
+    });
+    if (sens) sens.addEventListener('input', () => {
+      this.game.save.data.settings.cameraSensitivity = Number(sens.value);
+      this.game.save.scheduleSave();
+    });
+    if (shake) shake.addEventListener('change', () => {
+      this.game.save.data.settings.screenShake = shake.checked;
+      this.game.save.scheduleSave();
+    });
+    if (perf) perf.addEventListener('change', () => {
+      this.game.save.data.settings.performanceMode = perf.checked;
+      this.game.applySettings();
+      this.game.save.scheduleSave();
+    });
+
+    this.modalHost.querySelector('#btn-reset')?.addEventListener('click', () => {
+      this.confirmReset = true;
+      this.renderModal();
+    });
+    this.modalHost.querySelector('#btn-reset-cancel')?.addEventListener('click', () => {
+      this.confirmReset = false;
+      this.renderModal();
+    });
+    this.modalHost.querySelector('#btn-reset-confirm')?.addEventListener('click', async () => {
+      await this.game.save.resetProgress();
+      this.game.refreshEquippedWeapon();
+      this.game.refreshCosmetics();
+      this.confirmReset = false;
+      this.showToast('Progress reset to starter state.', 'info');
+      this.closeModal();
+      this.game.enterLobby();
+    });
+  }
+}

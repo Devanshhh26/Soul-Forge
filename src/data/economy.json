@@ -1,0 +1,18 @@
+{
+  "rarityColors": {
+    "common": "#cbd5e1",
+    "uncommon": "#4ade80",
+    "rare": "#38bdf8",
+    "epic": "#c084fc",
+    "legendary": "#fbbf24"
+  },
+  "rarityLabels": {
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "epic": "Epic",
+    "legendary": "Legendary"
+  },
+  "materialBuyEnabled": ["iron_ore", "wood", "leather", "stone", "silver_ore", "hardened_leather", "monster_fang"],
+  "weaponMerchantStock": ["iron_sword", "silver_blade"]
+}
