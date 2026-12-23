@@ -1,4 +1,4 @@
-import { ECONOMY_CONFIG, getCosmetic, getMagic, getMaterial, getWeapon } from '../data/database';
+import { ECONOMY_CONFIG, getCosmetic, getGear, getMagic, getMaterial, getPet, getWeapon } from '../data/database';
 import type { LevelDef } from '../types';
 
 export function getWeaponThumbHTML(weaponId: string): string {
@@ -346,6 +346,166 @@ export function getCosmeticThumbHTML(id: string): string {
 
   return `
     <div class="item-thumb" style="--thumb-glow:${rc};border-color:${rc}66;">
+      <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">${art}</svg>
+    </div>
+  `;
+}
+
+export function getGearThumbHTML(id: string): string {
+  const g = getGear(id);
+  const rc = g ? ECONOMY_CONFIG.rarityColors[g.rarity] : '#94a3b8';
+  const p = g?.primaryColor ?? '#64748b';
+  const a = g?.accentColor ?? '#fde047';
+  let art = '';
+
+  if (g?.slot === 'armor') {
+    art = `
+      <path d="M16 14 L26 10 L38 10 L48 14 L54 26 L44 30 L42 52 L22 52 L20 30 L10 26 Z" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+      <polygon points="32,18 40,26 32,44 24,26" fill="${a}" opacity="0.9"/>
+      <rect x="20" y="42" width="24" height="6" rx="2" fill="${a}"/>
+    `;
+  } else if (g?.slot === 'knee_pads') {
+    art = `
+      <path d="M14 20 L28 16 L30 46 L16 48 Z" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+      <path d="M36 16 L50 20 L48 48 L34 46 Z" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="22" cy="32" r="6" fill="${a}" stroke="#0f172a" stroke-width="1.5"/>
+      <circle cx="42" cy="32" r="6" fill="${a}" stroke="#0f172a" stroke-width="1.5"/>
+    `;
+  } else {
+    // hand_guards
+    art = `
+      <rect x="12" y="20" width="16" height="28" rx="5" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+      <rect x="36" y="20" width="16" height="28" rx="5" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+      <rect x="11" y="24" width="18" height="6" rx="2" fill="${a}"/>
+      <rect x="35" y="24" width="18" height="6" rx="2" fill="${a}"/>
+      <rect x="14" y="38" width="12" height="4" rx="1" fill="${a}"/>
+      <rect x="38" y="38" width="12" height="4" rx="1" fill="${a}"/>
+    `;
+  }
+
+  return `
+    <div class="item-thumb" style="--thumb-glow:${rc};border-color:${rc}66;">
+      <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">${art}</svg>
+    </div>
+  `;
+}
+
+export function getPetThumbHTML(id: string): string {
+  const pet = getPet(id);
+  const rc = pet ? ECONOMY_CONFIG.rarityColors[pet.rarity] : '#94a3b8';
+  const p = pet?.primaryColor ?? '#334155';
+  const a = pet?.accentColor ?? '#38bdf8';
+  let art = '';
+
+  switch (id) {
+    case 'pet_cat':
+      art = `
+        <path d="M44 46 Q56 44 54 28" fill="none" stroke="${p}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="15" fill="${p}" stroke="${a}" stroke-width="1.6"/>
+        <polygon points="19,27 21,11 30,22" fill="${p}" stroke="${a}" stroke-width="1.4"/>
+        <polygon points="45,27 43,11 34,22" fill="${p}" stroke="${a}" stroke-width="1.4"/>
+        <polygon points="22,25 23,16 28,22" fill="${a}"/>
+        <polygon points="42,25 41,16 36,22" fill="${a}"/>
+        <ellipse cx="26" cy="35" rx="3.4" ry="4" fill="${a}"/>
+        <ellipse cx="38" cy="35" rx="3.4" ry="4" fill="${a}"/>
+        <rect x="25.2" y="32" width="1.6" height="6" rx="0.8" fill="#0f172a"/>
+        <rect x="37.2" y="32" width="1.6" height="6" rx="0.8" fill="#0f172a"/>
+        <polygon points="30,40 34,40 32,43" fill="#f472b6"/>
+      `;
+      break;
+    case 'pet_eagle':
+      art = `
+        <path d="M32 34 L6 16 L12 31 L8 38 L24 38 Z" fill="${p}" stroke="${a}" stroke-width="1.5"/>
+        <path d="M32 34 L58 16 L52 31 L56 38 L40 38 Z" fill="${p}" stroke="${a}" stroke-width="1.5"/>
+        <ellipse cx="32" cy="38" rx="10" ry="12" fill="${p}"/>
+        <circle cx="32" cy="24" r="9.5" fill="${a}" stroke="#78350f" stroke-width="1.5"/>
+        <polygon points="28,25 36,25 32,33" fill="#f59e0b" stroke="#78350f" stroke-width="1.2"/>
+        <circle cx="28.5" cy="22" r="2" fill="#0f172a"/>
+        <circle cx="35.5" cy="22" r="2" fill="#0f172a"/>
+      `;
+      break;
+    case 'pet_chameleon':
+      art = `
+        <path d="M22 44 Q10 46 10 34 Q10 24 18 24 Q24 24 22 31" fill="none" stroke="${p}" stroke-width="5" stroke-linecap="round"/>
+        <ellipse cx="34" cy="36" rx="14" ry="10" fill="${p}" stroke="${a}" stroke-width="1.6"/>
+        <path d="M26 26 Q34 18 42 26 Z" fill="${a}"/>
+        <circle cx="44" cy="31" r="8.5" fill="${p}" stroke="${a}" stroke-width="1.5"/>
+        <circle cx="45" cy="30" r="4.2" fill="#fef08a" stroke="#14532d" stroke-width="1.2"/>
+        <circle cx="46" cy="30" r="1.8" fill="#0f172a"/>
+        <path d="M51 35 Q56 34 57 38" fill="none" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round"/>
+      `;
+      break;
+    case 'pet_tortoise':
+      art = `
+        <ellipse cx="20" cy="46" rx="5" ry="4" fill="#64748b"/>
+        <ellipse cx="44" cy="46" rx="5" ry="4" fill="#64748b"/>
+        <circle cx="50" cy="38" r="6" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+        <circle cx="52" cy="36.5" r="1.6" fill="#0f172a"/>
+        <path d="M12 42 Q12 18 32 18 Q52 18 50 42 Z" fill="${p}" stroke="#0f172a" stroke-width="2"/>
+        <polygon points="32,22 41,29 37,38 27,38 23,29" fill="${a}" stroke="#14532d" stroke-width="1.4"/>
+        <line x1="15" y1="36" x2="23" y2="29" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="41" y1="29" x2="48" y2="36" stroke="#cbd5e1" stroke-width="1.5"/>
+      `;
+      break;
+    case 'pet_fox':
+      art = `
+        <path d="M40 46 Q56 44 54 22 Q46 28 42 38 Z" fill="${p}" stroke="${a}" stroke-width="1.6"/>
+        <path d="M50 28 Q53 23 54 22 Q55 27 52 30 Z" fill="${a}"/>
+        <ellipse cx="30" cy="40" rx="13" ry="11" fill="${p}"/>
+        <polygon points="18,32 16,12 28,24" fill="${p}" stroke="#7c2d12" stroke-width="1.4"/>
+        <polygon points="42,32 44,12 32,24" fill="${p}" stroke="#7c2d12" stroke-width="1.4"/>
+        <polygon points="20,28 19,17 26,24" fill="${a}"/>
+        <polygon points="40,28 41,17 34,24" fill="${a}"/>
+        <ellipse cx="30" cy="43" rx="7" ry="5" fill="#fff7ed"/>
+        <circle cx="25" cy="34" r="2.6" fill="${a}"/>
+        <circle cx="35" cy="34" r="2.6" fill="${a}"/>
+        <polygon points="28,39 32,39 30,42" fill="#1c1917"/>
+      `;
+      break;
+    case 'pet_owl':
+      art = `
+        <ellipse cx="32" cy="35" rx="17" ry="19" fill="${p}" stroke="${a}" stroke-width="2"/>
+        <polygon points="16,23 19,10 27,20" fill="${a}"/>
+        <polygon points="48,23 45,10 37,20" fill="${a}"/>
+        <circle cx="25" cy="30" r="6.2" fill="#0c4a6e" stroke="${a}" stroke-width="1.6"/>
+        <circle cx="39" cy="30" r="6.2" fill="#0c4a6e" stroke="${a}" stroke-width="1.6"/>
+        <circle cx="25" cy="30" r="2.8" fill="#fef08a"/>
+        <circle cx="39" cy="30" r="2.8" fill="#fef08a"/>
+        <polygon points="29,35 35,35 32,42" fill="#f59e0b"/>
+        <path d="M22 46 Q32 52 42 46" fill="none" stroke="${a}" stroke-width="2"/>
+      `;
+      break;
+    case 'pet_wolf':
+      art = `
+        <polygon points="16,28 18,10 28,22" fill="${p}" stroke="${a}" stroke-width="1.4"/>
+        <polygon points="48,28 46,10 36,22" fill="${p}" stroke="${a}" stroke-width="1.4"/>
+        <polygon points="32,16 48,26 44,48 32,54 20,48 16,26" fill="${p}" stroke="${a}" stroke-width="1.8"/>
+        <polygon points="24,29 30,32 23,35" fill="${a}"/>
+        <polygon points="40,29 34,32 41,35" fill="${a}"/>
+        <polygon points="29,41 35,41 32,46" fill="#0f172a"/>
+        <path d="M26 20 L30 26 L27 26 L31 32" fill="none" stroke="${a}" stroke-width="2" stroke-linecap="round"/>
+      `;
+      break;
+    case 'pet_dragon':
+      art = `
+        <ellipse cx="32" cy="14" rx="14" ry="4.5" fill="none" stroke="#fde047" stroke-width="2.4"/>
+        <path d="M24 38 L6 18 L12 36 L6 46 L22 44 Z" fill="${p}" stroke="${a}" stroke-width="1.6"/>
+        <path d="M40 38 L58 18 L52 36 L58 46 L42 44 Z" fill="${p}" stroke="${a}" stroke-width="1.6"/>
+        <polygon points="22,26 20,14 28,22" fill="#fde047"/>
+        <polygon points="42,26 44,14 36,22" fill="#fde047"/>
+        <ellipse cx="32" cy="36" rx="13" ry="14" fill="${p}" stroke="${a}" stroke-width="1.8"/>
+        <ellipse cx="32" cy="40" rx="7" ry="6" fill="#38bdf8" opacity="0.5"/>
+        <circle cx="27" cy="31" r="2.8" fill="#fde047"/>
+        <circle cx="37" cy="31" r="2.8" fill="#fde047"/>
+        <path d="M29 44 L32 50 L35 44" fill="#38bdf8"/>
+      `;
+      break;
+    default:
+      art = `<circle cx="32" cy="32" r="16" fill="${p}" stroke="${a}" stroke-width="2"/>`;
+  }
+
+  return `
+    <div class="item-thumb" style="--thumb-glow:${rc};border-color:${rc}77;">
       <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">${art}</svg>
     </div>
   `;

@@ -1,0 +1,103 @@
+[
+  {
+    "id": "pet_cat",
+    "name": "Shadow Cat",
+    "rarity": "uncommon",
+    "price": 1200,
+    "description": "Nimble alley phantom that boosts your running and dodging agility.",
+    "abilityLabel": "Passive: +24% Move Speed",
+    "speedMult": 1.24,
+    "activeType": "none",
+    "primaryColor": "#1e293b",
+    "accentColor": "#38bdf8"
+  },
+  {
+    "id": "pet_eagle",
+    "name": "Sky Eagle",
+    "rarity": "rare",
+    "price": 1850,
+    "description": "Soaring wind guardian that lifts you far higher on every jump.",
+    "abilityLabel": "Passive: +38% Jump Height",
+    "jumpMult": 1.38,
+    "activeType": "none",
+    "primaryColor": "#92400e",
+    "accentColor": "#fef3c7"
+  },
+  {
+    "id": "pet_chameleon",
+    "name": "Prism Chameleon",
+    "rarity": "rare",
+    "price": 2600,
+    "description": "Cloaks you from all enemies for 3.5s to reposition safely. Cannot attack while invisible.",
+    "abilityLabel": "Active (C): 3.5s Invisibility · 12s CD",
+    "activeType": "invisibility",
+    "activeCooldown": 12.0,
+    "activeDuration": 3.5,
+    "primaryColor": "#16a34a",
+    "accentColor": "#4ade80"
+  },
+  {
+    "id": "pet_tortoise",
+    "name": "Iron Tortoise",
+    "rarity": "epic",
+    "price": 3400,
+    "description": "Armored citadel beast that bolsters both your defense and max vitality.",
+    "abilityLabel": "Passive: +15% DEF · +40 Max HP",
+    "extraDef": 0.15,
+    "bonusMaxHp": 40,
+    "activeType": "none",
+    "primaryColor": "#475569",
+    "accentColor": "#22c55e"
+  },
+  {
+    "id": "pet_fox",
+    "name": "Ember Fox",
+    "rarity": "epic",
+    "price": 4600,
+    "description": "Twin-tailed spirit fox that fiercely empowers every sword strike.",
+    "abilityLabel": "Passive: +22% Sword Damage",
+    "damageMult": 1.22,
+    "activeType": "none",
+    "primaryColor": "#ea580c",
+    "accentColor": "#fde047"
+  },
+  {
+    "id": "pet_owl",
+    "name": "Frost Owl",
+    "rarity": "epic",
+    "price": 6200,
+    "description": "Ancient glacier sage that accelerates all magic and dash recovery.",
+    "abilityLabel": "Passive: -25% Magic & Dash Cooldown",
+    "cooldownMult": 0.75,
+    "activeType": "none",
+    "primaryColor": "#e0f2fe",
+    "accentColor": "#38bdf8"
+  },
+  {
+    "id": "pet_wolf",
+    "name": "Storm Wolf",
+    "rarity": "legendary",
+    "price": 8400,
+    "description": "Thunder-pack alpha whose howl restores 35% HP and pushes enemies back.",
+    "abilityLabel": "Active (C): Heal 35% HP + Knockback · 14s CD",
+    "activeType": "howl_heal",
+    "activeCooldown": 14.0,
+    "primaryColor": "#1e3a8a",
+    "accentColor": "#fde047"
+  },
+  {
+    "id": "pet_dragon",
+    "name": "Celestial Dragon",
+    "rarity": "legendary",
+    "price": 12500,
+    "description": "Mythic hatchling granting speed, jump, power, and an explosive Starbreath blast.",
+    "abilityLabel": "+18% SPD/JMP/DMG · Active (C): Starbreath",
+    "speedMult": 1.18,
+    "jumpMult": 1.2,
+    "damageMult": 1.2,
+    "activeType": "starbreath",
+    "activeCooldown": 13.0,
+    "primaryColor": "#312e81",
+    "accentColor": "#38bdf8"
+  }
+]

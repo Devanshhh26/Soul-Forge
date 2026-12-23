@@ -9,6 +9,7 @@ import { VFXPool } from '../combat/VFXPool';
 import { Player, type ActiveSwing } from '../player/Player';
 import { ArenaBuilder } from '../world/ArenaBuilder';
 import { LobbyWorld, type LobbyNPC } from '../world/Lobby';
+import { buildPetMesh, updatePetRig, type PetRig } from '../world/PetBuilder';
 import { resolveWorldCollisions } from '../world/Colliders';
 import { getSkyDomeTexture } from '../world/ProceduralTextures';
 import type {
@@ -52,6 +53,11 @@ export interface HUDSnapshot {
   heavyMaxCooldown: number;
   dodgeCooldown: number;
   dodgeMaxCooldown: number;
+  petName: string | null;
+  petHasActive: boolean;
+  petCooldown: number;
+  petMaxCooldown: number;
+  petInvis: boolean;
   comboStep: number;
   levelId: number;
   levelName: string;
@@ -100,6 +106,8 @@ export class Game {
   private ambientPoints: THREE.Points;
   private ambientVel: Float32Array;
   private player: Player;
+  private petRig: PetRig | null = null;
+  private petTime = 0;
   private enemies: EnemyManager;
   private projectiles: ProjectileManager;
   private vfx: VFXPool;
@@ -270,6 +278,8 @@ export class Game {
     this.applySettings();
     this.player.setWeapon(this.economy.getEquippedWeapon().def);
     this.refreshCosmetics();
+    this.refreshGear();
+    this.refreshPet();
 
     // YouTube Playables SDK system hooks
     this.audio.setPlatformEnabled(this.sdk.isAudioEnabled());
@@ -304,6 +314,7 @@ export class Game {
     this.input.onJump = () => this.triggerJump();
     this.input.onDodge = () => this.triggerDodge();
     this.input.onMagic = () => this.triggerMagic();
+    this.input.onPetAbility = () => this.triggerPetAbility();
     this.input.onInteract = () => this.triggerInteract();
     this.input.onChallenge = () => this.triggerChallenge();
     this.input.onInventory = () => {
@@ -336,6 +347,81 @@ export class Game {
 
   refreshCosmetics(): void {
     this.player.applyCosmetics(this.save.data.equippedCosmetics, getCosmetic);
+  }
+
+  refreshGear(): void {
+    this.player.damageReduction = this.economy.getDamageReduction();
+  }
+
+  refreshPet(): void {
+    if (this.petRig) {
+      this.scene.remove(this.petRig.root);
+      this.petRig = null;
+    }
+    const pet = this.economy.getEquippedPet();
+    this.player.speedMult = pet?.speedMult ?? 1.0;
+    this.player.jumpMult = pet?.jumpMult ?? 1.0;
+    this.player.damageMult = pet?.damageMult ?? 1.0;
+    this.player.cooldownMult = pet?.cooldownMult ?? 1.0;
+    this.player.maxHp = GAME_CONFIG.playerBaseStats.maxHp + (pet?.bonusMaxHp ?? 0);
+    if (this.player.hp > this.player.maxHp) this.player.hp = this.player.maxHp;
+    this.player.damageReduction = this.economy.getDamageReduction();
+    this.player.petMaxCooldown = pet?.activeCooldown ?? 12;
+
+    if (pet) {
+      this.petRig = buildPetMesh(pet);
+      this.petRig.root.position.copy(this.player.pos).add(new THREE.Vector3(1.5, 1.8, 0));
+      this.scene.add(this.petRig.root);
+    }
+    this.emitHUD();
+  }
+
+  triggerPetAbility(): void {
+    if (this.uiBlocked || (this.mode !== 'lobby' && this.mode !== 'combat')) return;
+    const pet = this.economy.getEquippedPet();
+    if (!pet || pet.activeType === 'none') {
+      this.hooks.onToast(pet ? `${pet.name} grants a passive boost!` : 'Equip a pet from the Pets shop!', 'info');
+      return;
+    }
+    if (this.player.petCooldown > 0) return;
+
+    this.player.petCooldown = (pet.activeCooldown ?? 12) * this.player.cooldownMult;
+    this.player.petMaxCooldown = this.player.petCooldown;
+
+    if (pet.activeType === 'invisibility') {
+      const dur = pet.activeDuration ?? 3.5;
+      this.player.invisTimer = dur;
+      this.player.activeSwing = null;
+      this.player.queuedAttack = false;
+      this.player.queuedHeavy = false;
+      this.audio.playDodge();
+      this.vfx.spawnRing(this.player.pos, pet.accentColor, 0.5, 3.6, 0.45);
+      this.hooks.onToast(`${pet.name}: Invisible for ${dur}s! Reposition now.`, 'good');
+    } else if (pet.activeType === 'howl_heal') {
+      const healAmt = Math.round(this.player.maxHp * 0.35);
+      this.player.heal(healAmt);
+      this.audio.playVictory();
+      this.vfx.spawnRing(this.player.pos, '#fde047', 0.8, 7.5, 0.55);
+      this.emitDamageNumber(new THREE.Vector3(this.player.pos.x, 2.8, this.player.pos.z), `+${healAmt}`, false, false, '#4ade80', true);
+      for (const e of this.enemies.enemies) {
+        if (e.state === 'dead') continue;
+        const push = new THREE.Vector3().subVectors(e.pos, this.player.pos);
+        push.y = 0;
+        if (push.length() < 8.5 && push.lengthSq() > 0.001) {
+          e.vel.addScaledVector(push.normalize(), 15);
+        }
+      }
+      this.hooks.onToast(`${pet.name}: Howl Surge (+${healAmt} HP)!`, 'good');
+    } else if (pet.activeType === 'starbreath') {
+      this.audio.playMagic('lightning');
+      this.vfx.spawnRing(this.player.pos, '#38bdf8', 0.9, 9.5, 0.6);
+      this.vfx.spawnRing(this.player.pos, '#fde047', 0.6, 6.8, 0.45);
+      this.vfx.spawnBurst(new THREE.Vector3(this.player.pos.x, 1.5, this.player.pos.z), '#38bdf8', 24, 11, 1.25);
+      this.addShake(0.68);
+      const dmg = Math.round(this.player.equippedWeapon.damage * 2.2 * this.player.damageMult);
+      this.dealAoeDamage(this.player.pos, 9.5, dmg, 'celestial', 14);
+      this.hooks.onToast(`${pet.name}: Starbreath!`, 'good');
+    }
   }
 
   private setAtmosphere(top: string, mid: string, bottom: string, fogColor: string, fogDensity: number, particleColor: string, showClouds: boolean): void {
@@ -417,7 +503,7 @@ export class Game {
         this.audio.playMagic('lightning');
 
         const dist = Math.hypot(this.player.pos.x - s.pos.x, this.player.pos.z - s.pos.z);
-        if (dist <= s.radius && !this.player.dead) {
+        if (dist <= s.radius && this.player.pos.y < 1.8 && !this.player.dead) {
           if (this.player.takeDamage(s.damage, s.pos)) {
             this.audio.playPlayerHurt();
             this.emitDamageNumber(new THREE.Vector3(this.player.pos.x, 2.7, this.player.pos.z), s.damage, false, true, s.color);
@@ -770,6 +856,10 @@ export class Game {
 
   triggerMagic(): void {
     if (this.uiBlocked || (this.mode !== 'lobby' && this.mode !== 'combat')) return;
+    if (this.player.invisTimer > 0) {
+      this.hooks.onToast('Cannot cast magic while invisible!', 'warn');
+      return;
+    }
     const equipped = this.economy.getEquippedMagic();
     if (!equipped) {
       this.hooks.onToast('No magic unlocked yet! Visit Sage Lyra in the lobby.', 'warn');
@@ -778,8 +868,8 @@ export class Game {
     if (this.player.magicCooldown > 0) return;
 
     const { def, damage } = equipped;
-    this.player.magicCooldown = def.cooldown;
-    this.player.magicMaxCooldown = def.cooldown;
+    this.player.magicCooldown = def.cooldown * this.player.cooldownMult;
+    this.player.magicMaxCooldown = this.player.magicCooldown;
     this.save.data.stats.magicCasts += 1;
     this.save.scheduleSave();
 
@@ -986,7 +1076,7 @@ export class Game {
 
       swing.hasHitIds.add(enemy.uid);
       const isCrit = Math.random() < weapon.critChance;
-      const dmg = Math.round(weapon.damage * swing.damageMult * (isCrit ? GAME_CONFIG.combat.critMultiplier : 1));
+      const dmg = Math.round(weapon.damage * swing.damageMult * this.player.damageMult * (isCrit ? GAME_CONFIG.combat.critMultiplier : 1));
       this.applyDamageToEnemy(enemy, dmg, isCrit, swing.isHeavy, swing.knockback, weapon.element, true);
     }
   }
@@ -1479,22 +1569,14 @@ export class Game {
             }
           } else if (magicId === 'fireball' || magicId === 'wind_slash') {
             this.projectiles.spawnEnemyProjectile(origin, dir, dmg, color, 15.5);
-          } else if (magicId === 'lightning_strike' || magicId === 'astral_judgment') {
-            // Telegraphed ground strike locked where player stood — dash or run out before the bolt drops!
-            const radius = magicId === 'astral_judgment' ? 5.2 : 3.6;
-            const delay = magicId === 'astral_judgment' ? 0.98 : 0.85;
+          } else if (magicId === 'lightning_strike' || magicId === 'astral_judgment' || magicId === 'meteor_rain') {
+            // Telegraphed ground strike locked where player stood — dash or run out before impact!
+            const radius = magicId === 'astral_judgment' ? 5.2 : magicId === 'meteor_rain' ? 4.6 : 3.6;
+            const delay = magicId === 'astral_judgment' ? 0.98 : magicId === 'meteor_rain' ? 0.92 : 0.85;
             this.scheduleTelegraphedStrike(targetPos, radius, Math.round(dmg * 0.85), color, delay);
           } else {
-            // Earthquake / Arcane Nova / Tempest Vortex / Meteor Rain around duelist
-            const r = 6.2;
-            this.vfx.spawnRing(enemy.pos, color, 0.9, r, 0.5);
-            this.addShake(0.45);
-            const dist = Math.hypot(this.player.pos.x - enemy.pos.x, this.player.pos.z - enemy.pos.z);
-            if (dist < r && this.player.pos.y < 1.6 && this.player.takeDamage(Math.round(dmg * 0.85), enemy.pos)) {
-              this.audio.playPlayerHurt();
-              this.emitDamageNumber(new THREE.Vector3(this.player.pos.x, 2.7, this.player.pos.z), Math.round(dmg * 0.85), false, true, color);
-              if (this.player.dead) this.handlePlayerDefeat();
-            }
+            // Earthquake / Arcane Nova / Tempest Vortex — telegraphed ground AoE around caster!
+            this.scheduleTelegraphedStrike(enemy.pos, 6.2, Math.round(dmg * 0.85), color, 0.82);
           }
           this.hooks.onWaveBanner(`${enemy.duelistDef?.name ?? enemy.def.name}`, `Casts ${mDef?.name ?? magicId}!`);
         },
@@ -1502,7 +1584,7 @@ export class Game {
           this.emitDamageNumber(new THREE.Vector3(enemy.pos.x, 2.4 * enemy.def.scale, enemy.pos.z), dmg, false, false, '#fb923c');
         },
         onDeathComplete: (enemy) => this.handleEnemyKilled(enemy),
-      }, this.arena.colliders);
+      }, this.arena.colliders, this.player.invisTimer > 0);
 
       this.arena.update(dt, this.player.pos, (dmg, pos) => {
         if (this.player.takeDamage(dmg, pos)) {
@@ -1545,6 +1627,22 @@ export class Game {
     }
     pAttr.needsUpdate = true;
 
+    // Update floating 3D companion pet following player's right shoulder
+    if (this.petRig && (this.mode === 'lobby' || this.mode === 'combat')) {
+      this.petTime += rawDt;
+      const sideX = Math.cos(this.player.yaw) * 1.65 - Math.sin(this.player.yaw) * 0.65;
+      const sideZ = -Math.sin(this.player.yaw) * 1.65 - Math.cos(this.player.yaw) * 0.65;
+      const desiredPet = new THREE.Vector3(
+        this.player.pos.x + sideX,
+        this.player.pos.y + 1.95 + Math.sin(this.petTime * 3.1) * 0.22,
+        this.player.pos.z + sideZ
+      );
+      this.petRig.root.position.lerp(desiredPet, Math.min(1, 7.5 * rawDt));
+      this.petRig.root.rotation.y = this.player.yaw;
+      this.petRig.root.visible = this.player.invisTimer <= 0 || Math.floor(this.petTime * 12) % 2 === 0;
+      updatePetRig(this.petRig, this.petTime);
+    }
+
     this.vfx.update(dt);
     this.updateCamera(rawDt);
 
@@ -1575,7 +1673,12 @@ export class Game {
       heavyCooldown: this.player.heavyCooldown,
       heavyMaxCooldown: GAME_CONFIG.combat.heavyCooldown,
       dodgeCooldown: this.player.dodgeCooldown,
-      dodgeMaxCooldown: GAME_CONFIG.playerBaseStats.dodgeCooldown,
+      dodgeMaxCooldown: GAME_CONFIG.playerBaseStats.dodgeCooldown * this.player.cooldownMult,
+      petName: this.economy.getEquippedPet()?.name ?? null,
+      petHasActive: Boolean(this.economy.getEquippedPet() && this.economy.getEquippedPet()!.activeType !== 'none'),
+      petCooldown: this.player.petCooldown,
+      petMaxCooldown: this.player.petMaxCooldown,
+      petInvis: this.player.invisTimer > 0,
       comboStep: this.player.comboStep,
       levelId: this.currentLevel?.id ?? 0,
       levelName: this.activeDuelist ? `Duel: ${this.activeDuelist.name}` : this.currentLevel?.name ?? 'Soulforge Village',

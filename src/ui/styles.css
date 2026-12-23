@@ -837,6 +837,21 @@ body,
 .act-btn.lock svg { width: 20px; height: 20px; }
 .act-btn.lock .key-pip { top: 4px; right: 10px; }
 
+.act-btn.pet {
+  right: 112px;
+  bottom: 162px;
+  width: 58px;
+  height: 58px;
+  border-color: rgba(74, 222, 128, 0.72);
+  background: radial-gradient(circle at 30% 25%, #15803d 0%, #064e3b 100%);
+}
+.act-btn.pet svg { width: 20px; height: 20px; }
+.act-btn.pet .key-pip { top: 4px; right: 10px; }
+.act-btn.pet.is-active {
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
 /* True radial cooldown sweep */
 .cd-overlay {
   position: absolute;
@@ -902,6 +917,12 @@ body,
   .dk-slot svg { width: 17px; height: 17px; }
   .dk-slot.primary { border-color: rgba(251, 191, 36, 0.65); }
   .dk-slot.magic { border-color: rgba(192, 132, 252, 0.65); }
+  .dk-slot.pet { border-color: rgba(74, 222, 128, 0.7); }
+  .dk-slot.pet.is-active {
+    border-color: #fef08a;
+    background: linear-gradient(180deg, rgba(22, 101, 52, 0.96), rgba(6, 78, 59, 0.96));
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.65);
+  }
   .dk-slot .key-pip {
     position: absolute;
     top: 2px;
@@ -1081,9 +1102,11 @@ body,
 }
 
 @media (max-width: 720px) {
-  .hud-player { min-width: 164px; padding: 5px 9px 5px 6px; }
+  .hud-player { min-width: 148px; padding: 5px 8px 5px 6px; }
   .hud-weapon-slot { width: 38px; height: 38px; min-width: 38px; }
-  .icon-btn { width: 38px; height: 38px; padding: 3px; }
+  .hud-right { flex-wrap: wrap; max-width: calc(100vw - 172px); gap: 4px; }
+  .icon-btn { width: 39px; height: 39px; padding: 3px; }
+  .icon-btn svg { width: 18px; height: 18px; }
   .icon-btn span { display: none; }
   .joystick-zone { width: 102px; height: 102px; }
 }

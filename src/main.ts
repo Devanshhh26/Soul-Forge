@@ -20,7 +20,7 @@ function installMobileZoomGuards(): void {
         return;
       }
       const target = e.target as HTMLElement | null;
-      if (!target?.closest('.modal-body')) {
+      if (!target?.closest('.modal-body, .icon-btn, .btn, .interact-prompt')) {
         e.preventDefault();
       }
     },

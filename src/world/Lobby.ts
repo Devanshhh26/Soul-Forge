@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { DuelistDef, NPCId } from '../types';
-import { getDuelistByNPC } from '../data/database';
+import { getDuelistByNPC, getPet } from '../data/database';
 import { addContactShadow, buildHumanoid, texturedMat, toonMat, type HumanoidRig } from './CharacterBuilder';
+import { buildPetMesh, updatePetRig, type PetRig } from './PetBuilder';
 import {
   makeBoxCollider,
   makeCircleCollider,
@@ -104,7 +105,9 @@ export class LobbyWorld {
   private fountainRipple: THREE.Mesh | null = null;
   private banners: THREE.Mesh[] = [];
   private villagers: WanderingVillager[] = [];
+  private displayPets: Array<{ rig: PetRig; baseY: number; phase: number }> = [];
   private forgeGlow: THREE.PointLight | null = null;
+  private petGlow: THREE.PointLight | null = null;
   private portalGlow: THREE.PointLight | null = null;
   private animTime = 0;
 
@@ -187,6 +190,7 @@ export class LobbyWorld {
       [-13.5, 10.0, 4.2, 18, Math.PI * 0.28], // SW to Training Yard
       [13.5, 10.0, 4.2, 18, -Math.PI * 0.28], // SE to Weapon Shop
       [-11.0, -17.0, 3.8, 16, Math.PI * 0.17], // NW to Material Merchant
+      [11.5, -17.0, 3.8, 16, -Math.PI * 0.19], // NE to Pets Shop
     ];
     for (const [x, z, w, l, rot] of paths) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, l), pathMat);
@@ -444,16 +448,65 @@ export class LobbyWorld {
       1.12
     );
 
-    // 5. Cozy decorative guild cottages on the outer rim for bustling RPG village scale
-    this.buildShopHouse(
+    // 5. Companion Sanctuary — Pets Shop (North-East, right side of the portal)
+    const petShop = this.buildShopHouse(
       new THREE.Vector3(17.0, 0, -22.5),
       -Math.PI * 0.18,
-      '#9a6b4c',
-      '#1e40af',
-      '#3b82f6',
-      '#93c5fd',
-      1.0
+      '#1e4d3b',
+      '#065f46',
+      '#22c55e',
+      '#4ade80',
+      1.12
     );
+    // Glowing emerald paw crest above the Pets Shop roof
+    const pawCrest = new THREE.Group();
+    pawCrest.position.set(0, 7.65, 0.35);
+    const pawMat = toonMat('#fef08a', '#4ade80', 0.6);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.24, 14), pawMat);
+    pad.rotation.x = Math.PI * 0.5;
+    pad.position.y = -0.25;
+    pawCrest.add(pad);
+    for (const [tx, ty] of [[-0.65, 0.28], [-0.24, 0.62], [0.24, 0.62], [0.65, 0.28]]) {
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), pawMat);
+      toe.scale.set(1, 1.1, 0.55);
+      toe.position.set(tx, ty, 0);
+      pawCrest.add(toe);
+    }
+    pawCrest.name = 'pet_paw_crest';
+    petShop.add(pawCrest);
+
+    // Side wooden pet display pedestal & live animated showcase pets
+    const showcaseDefs: Array<{ id: string; x: number; y: number; z: number; scale: number; phase: number }> = [
+      { id: 'pet_cat', x: -1.7, y: 1.55, z: 3.15, scale: 0.95, phase: 0 },
+      { id: 'pet_eagle', x: 0, y: 2.05, z: 3.25, scale: 0.9, phase: 1.6 },
+      { id: 'pet_dragon', x: 1.7, y: 1.75, z: 3.15, scale: 0.85, phase: 3.1 },
+    ];
+    for (const sp of showcaseDefs) {
+      const def = getPet(sp.id);
+      if (!def) continue;
+      const petRig = buildPetMesh(def);
+      petRig.root.position.set(sp.x, sp.y, sp.z);
+      petRig.root.scale.setScalar(sp.scale);
+      petShop.add(petRig.root);
+      this.displayPets.push({ rig: petRig, baseY: sp.y, phase: sp.phase });
+    }
+
+    // Pet sanctuary sign post / emerald cushion perch beside the counter
+    const perchBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.85, 0.45, 12),
+      texturedMat(getWoodPlanksTexture(1, 1, '#78350f'), { roughness: 0.8 })
+    );
+    perchBase.position.set(-3.3, 0.22, 3.6);
+    const cushion = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.66, 0.7, 0.22, 12),
+      toonMat('#22c55e', '#16a34a', 0.2)
+    );
+    cushion.position.set(-3.3, 0.52, 3.6);
+    petShop.add(perchBase, cushion);
+
+    this.petGlow = new THREE.PointLight('#4ade80', 2.2, 18);
+    this.petGlow.position.set(14.0, 3.4, -17.5);
+    this.group.add(this.petGlow);
 
     // Grand Central Fountain
     const fGroup = new THREE.Group();
@@ -769,6 +822,17 @@ export class LobbyWorld {
         hair: '#d97706',
       },
       {
+        id: 'pet_shop',
+        name: 'Mina',
+        role: 'Pets Shop',
+        icon: '🐾',
+        pos: new THREE.Vector3(13.2, 0, -16.4),
+        rotY: -Math.PI * 0.18,
+        body: '#065f46',
+        accent: '#4ade80',
+        hair: '#fef08a',
+      },
+      {
         id: 'level_guide',
         name: 'Portal Guide',
         role: 'Enter Battle',
@@ -939,6 +1003,20 @@ export class LobbyWorld {
     if (crystal) {
       crystal.rotation.y += dt * 1.1;
       crystal.position.y = 8.2 + Math.sin(this.animTime * 2.2) * 0.25;
+    }
+
+    const pawCrest = this.group.getObjectByName('pet_paw_crest');
+    if (pawCrest) {
+      pawCrest.rotation.y = Math.sin(this.animTime * 1.2) * 0.35;
+      pawCrest.position.y = 7.65 + Math.sin(this.animTime * 2.0) * 0.18;
+    }
+    if (this.petGlow) {
+      this.petGlow.intensity = 2.0 + Math.sin(this.animTime * 3.1) * 0.35;
+    }
+    for (const dp of this.displayPets) {
+      dp.rig.root.position.y = dp.baseY + Math.sin(this.animTime * 2.8 + dp.phase) * 0.16;
+      dp.rig.root.rotation.y = Math.sin(this.animTime * 1.4 + dp.phase) * 0.45;
+      updatePetRig(dp.rig, this.animTime + dp.phase);
     }
 
     for (let i = 0; i < this.npcs.length; i++) {

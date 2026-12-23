@@ -221,6 +221,8 @@
     "accentColor": "#4ade80",
     "weaponColor": "#a3e635",
     "element": "earth",
+    "magicIds": ["earthquake"],
+    "magicCooldown": 6.6,
     "loot": [
       { "materialId": "iron_ore", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "wood", "min": 3, "max": 5, "chance": 1.0 },
@@ -245,6 +247,8 @@
     "accentColor": "#ef4444",
     "weaponColor": "#fbbf24",
     "element": "fire",
+    "magicIds": ["fireball"],
+    "magicCooldown": 5.6,
     "loot": [
       { "materialId": "silver_ore", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "hardened_leather", "min": 3, "max": 5, "chance": 1.0 },
@@ -270,6 +274,8 @@
     "weaponColor": "#e0f2fe",
     "element": "ice",
     "iceResist": 0.5,
+    "magicIds": ["ice_shards"],
+    "magicCooldown": 5.2,
     "loot": [
       { "materialId": "frost_crystal", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "silver_ore", "min": 3, "max": 5, "chance": 1.0 },
@@ -295,6 +301,8 @@
     "weaponColor": "#fde047",
     "element": "fire",
     "fireResist": 0.45,
+    "magicIds": ["meteor_rain", "fireball"],
+    "magicCooldown": 5.0,
     "loot": [
       { "materialId": "flame_essence", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "dragon_scale", "min": 2, "max": 4, "chance": 1.0 },
@@ -319,6 +327,8 @@
     "accentColor": "#c084fc",
     "weaponColor": "#fde047",
     "element": "shadow",
+    "magicIds": ["arcane_nova", "lightning_strike"],
+    "magicCooldown": 4.6,
     "loot": [
       { "materialId": "shadow_fragment", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "ancient_core", "min": 2, "max": 3, "chance": 1.0 },
@@ -409,6 +419,8 @@
     "accentColor": "#fde047",
     "weaponColor": "#7dd3fc",
     "element": "lightning",
+    "magicIds": ["tempest_vortex", "lightning_strike"],
+    "magicCooldown": 4.4,
     "loot": [
       { "materialId": "tempest_feather", "min": 4, "max": 6, "chance": 1.0 },
       { "materialId": "lightning_core", "min": 3, "max": 4, "chance": 1.0 },
@@ -433,6 +445,8 @@
     "accentColor": "#e11d48",
     "weaponColor": "#c084fc",
     "element": "shadow",
+    "magicIds": ["arcane_nova", "ice_shards", "lightning_strike"],
+    "magicCooldown": 4.2,
     "loot": [
       { "materialId": "void_heart", "min": 3, "max": 4, "chance": 1.0 },
       { "materialId": "abyssal_shard", "min": 4, "max": 6, "chance": 1.0 },
@@ -457,6 +471,8 @@
     "accentColor": "#fef08a",
     "weaponColor": "#38bdf8",
     "element": "celestial",
+    "magicIds": ["astral_judgment", "meteor_rain", "tempest_vortex"],
+    "magicCooldown": 3.9,
     "loot": [
       { "materialId": "mythic_crown", "min": 1, "max": 1, "chance": 1.0 },
       { "materialId": "starforged_sigil", "min": 3, "max": 4, "chance": 1.0 },

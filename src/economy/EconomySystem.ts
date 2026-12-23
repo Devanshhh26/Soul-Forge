@@ -1,6 +1,6 @@
 import type { SaveManager } from '../core/SaveManager';
-import { COSMETICS, ECONOMY_CONFIG, MAGIC_ABILITIES, getCosmetic, getEnemyDef, getMagic, getMaterial, getRecipe, getWeapon } from '../data/database';
-import type { CosmeticDef, MagicDef, OwnedWeapon, RecipeDef, WeaponDef } from '../types';
+import { COSMETICS, ECONOMY_CONFIG, GEAR, MAGIC_ABILITIES, PETS, getCosmetic, getEnemyDef, getGear, getMagic, getMaterial, getPet, getRecipe, getWeapon } from '../data/database';
+import type { CosmeticDef, GearDef, MagicDef, OwnedWeapon, PetDef, RecipeDef, WeaponDef } from '../types';
 
 export interface ActionResult {
   ok: boolean;
@@ -285,5 +285,115 @@ export class EconomySystem {
     this.save.data.equippedCosmetics[def.slot] = id;
     this.save.scheduleSave();
     return { ok: true, message: `Equipped ${def.name}!` };
+  }
+
+  getAllGear(): GearDef[] {
+    return GEAR;
+  }
+
+  ownsGear(id: string): boolean {
+    return this.save.data.ownedGear.includes(id);
+  }
+
+  canCraftGear(def: GearDef): { ok: boolean; missing: string[] } {
+    const missing: string[] = [];
+    for (const ing of def.ingredients) {
+      const have = this.getMaterialQty(ing.materialId);
+      if (have < ing.qty) {
+        missing.push(`${getMaterial(ing.materialId).name} (${have}/${ing.qty})`);
+      }
+    }
+    return { ok: missing.length === 0, missing };
+  }
+
+  buyGear(id: string): ActionResult {
+    const def = getGear(id);
+    if (!def || !def.buyPrice) return { ok: false, message: 'This gear can only be forged!' };
+    if (this.ownsGear(id)) return { ok: false, message: `You already own ${def.name}.` };
+    if (this.save.data.coins < def.buyPrice) {
+      return { ok: false, message: `Need ${def.buyPrice} coins (have ${this.save.data.coins}).` };
+    }
+    this.save.data.coins -= def.buyPrice;
+    this.save.data.ownedGear.push(id);
+    this.save.data.equippedGear[def.slot] = id;
+    this.save.scheduleSave();
+    return { ok: true, message: `Bought & equipped ${def.name} (-${Math.round(def.damageReduction * 100)}% DMG)!`, coinsDelta: -def.buyPrice };
+  }
+
+  forgeGear(id: string): ActionResult {
+    const def = getGear(id);
+    if (!def) return { ok: false, message: 'Unknown gear item.' };
+    if (this.ownsGear(id)) return { ok: false, message: `You already own ${def.name}.` };
+    const check = this.canCraftGear(def);
+    if (!check.ok) return { ok: false, message: `Missing: ${check.missing.join(', ')}` };
+    for (const ing of def.ingredients) {
+      const next = this.getMaterialQty(ing.materialId) - ing.qty;
+      if (next <= 0) delete this.save.data.materials[ing.materialId];
+      else this.save.data.materials[ing.materialId] = next;
+    }
+    this.save.data.ownedGear.push(id);
+    this.save.data.equippedGear[def.slot] = id;
+    this.save.scheduleSave();
+    return { ok: true, message: `Forged & equipped ${def.name} (-${Math.round(def.damageReduction * 100)}% DMG)!` };
+  }
+
+  equipGear(id: string): ActionResult {
+    const def = getGear(id);
+    if (!def) return { ok: false, message: 'Unknown gear.' };
+    if (!this.ownsGear(id)) return { ok: false, message: 'Buy or forge this gear first.' };
+    this.save.data.equippedGear[def.slot] = id;
+    this.save.scheduleSave();
+    return { ok: true, message: `Equipped ${def.name}.` };
+  }
+
+  getDamageReduction(): number {
+    const eq = this.save.data.equippedGear;
+    let total = 0;
+    if (eq.armor) total += getGear(eq.armor)?.damageReduction ?? 0;
+    if (eq.knee_pads) total += getGear(eq.knee_pads)?.damageReduction ?? 0;
+    if (eq.hand_guards) total += getGear(eq.hand_guards)?.damageReduction ?? 0;
+    const pet = this.getEquippedPet();
+    if (pet?.extraDef) total += pet.extraDef;
+    return Math.min(0.78, total);
+  }
+
+  getAllPets(): PetDef[] {
+    return PETS;
+  }
+
+  getEquippedPet(): PetDef | null {
+    const id = this.save.data.equippedPetId;
+    return id ? (getPet(id) ?? null) : null;
+  }
+
+  ownsPet(id: string): boolean {
+    return this.save.data.ownedPets.includes(id);
+  }
+
+  buyPet(id: string): ActionResult {
+    const def = getPet(id);
+    if (!def) return { ok: false, message: 'Unknown pet.' };
+    if (this.ownsPet(id)) return { ok: false, message: `You already own ${def.name}.` };
+    if (this.save.data.coins < def.price) {
+      return { ok: false, message: `Need ${def.price} coins (have ${this.save.data.coins}).` };
+    }
+    this.save.data.coins -= def.price;
+    this.save.data.ownedPets.push(id);
+    this.save.data.equippedPetId = id;
+    this.save.scheduleSave();
+    return { ok: true, message: `Adopted & equipped ${def.name}!`, coinsDelta: -def.price };
+  }
+
+  equipPet(id: string | null): ActionResult {
+    if (id === null) {
+      this.save.data.equippedPetId = null;
+      this.save.scheduleSave();
+      return { ok: true, message: 'Pet dismissed.' };
+    }
+    const def = getPet(id);
+    if (!def || !this.ownsPet(id)) return { ok: false, message: 'Adopt this pet first.' };
+    this.save.data.equippedPetId = id;
+    this.save.scheduleSave();
+    return { ok: true, message: `${def.name} is now following you!` };
   }
 }

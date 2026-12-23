@@ -50,6 +50,14 @@ export class Player {
 
   maxHp = GAME_CONFIG.playerBaseStats.maxHp;
   hp = GAME_CONFIG.playerBaseStats.maxHp;
+  damageReduction = 0; // 0..0.78 from equipped gear + tortoise pet
+  speedMult = 1.0; // boosted by cat / dragon pet
+  jumpMult = 1.0; // boosted by eagle / dragon pet
+  damageMult = 1.0; // boosted by fox / dragon pet
+  cooldownMult = 1.0; // reduced by owl pet
+  invisTimer = 0; // active Chameleon invisibility!
+  petCooldown = 0;
+  petMaxCooldown = 12;
   grounded = true;
 
   dodgeTimer = 0;
@@ -136,7 +144,8 @@ export class Player {
 
   takeDamage(amount: number, fromPos?: THREE.Vector3): boolean {
     if (this.dead || this.iFrameTimer > 0) return false;
-    this.hp = Math.max(0, this.hp - amount);
+    const mitigated = Math.max(1, Math.round(amount * (1 - this.damageReduction)));
+    this.hp = Math.max(0, this.hp - mitigated);
     this.iFrameTimer = 0.28;
     this.hurtTimer = 0.22;
     if (fromPos) {
@@ -158,7 +167,7 @@ export class Player {
 
   tryJump(): boolean {
     if (this.dead || this.victory || !this.grounded || this.dodgeTimer > 0) return false;
-    this.vel.y = GAME_CONFIG.playerBaseStats.jumpVelocity;
+    this.vel.y = GAME_CONFIG.playerBaseStats.jumpVelocity * this.jumpMult;
     this.grounded = false;
     return true;
   }
@@ -169,7 +178,7 @@ export class Player {
     this.queuedAttack = false;
     this.queuedHeavy = false;
     this.dodgeTimer = GAME_CONFIG.playerBaseStats.dodgeDuration;
-    this.dodgeCooldown = GAME_CONFIG.playerBaseStats.dodgeCooldown;
+    this.dodgeCooldown = GAME_CONFIG.playerBaseStats.dodgeCooldown * this.cooldownMult;
     this.iFrameTimer = GAME_CONFIG.playerBaseStats.dodgeIFrames;
     if (moveDir.lengthSq() > 0.04) {
       this.dodgeDir.copy(moveDir).normalize();
@@ -181,7 +190,7 @@ export class Player {
   }
 
   tryAttack(aimYaw?: number): boolean {
-    if (this.dead || this.victory || this.dodgeTimer > 0) return false;
+    if (this.dead || this.victory || this.dodgeTimer > 0 || this.invisTimer > 0) return false;
     if (this.activeSwing) {
       if (this.activeSwing.elapsed >= this.activeSwing.duration * 0.36) {
         this.queuedAttack = true;
@@ -193,7 +202,7 @@ export class Player {
   }
 
   tryHeavyAttack(aimYaw?: number): boolean {
-    if (this.dead || this.victory || this.dodgeTimer > 0 || this.heavyCooldown > 0) return false;
+    if (this.dead || this.victory || this.dodgeTimer > 0 || this.heavyCooldown > 0 || this.invisTimer > 0) return false;
     if (this.activeSwing) {
       this.queuedHeavy = true;
       return false;
@@ -270,6 +279,8 @@ export class Player {
     this.iFrameTimer = Math.max(0, this.iFrameTimer - dt);
     this.heavyCooldown = Math.max(0, this.heavyCooldown - dt);
     this.magicCooldown = Math.max(0, this.magicCooldown - dt);
+    this.petCooldown = Math.max(0, this.petCooldown - dt);
+    this.invisTimer = Math.max(0, this.invisTimer - dt);
     this.hurtTimer = Math.max(0, this.hurtTimer - dt);
     this.castTimer = Math.max(0, this.castTimer - dt);
 
@@ -314,6 +325,7 @@ export class Player {
       const moveFactor = this.activeSwing ? 0.28 : 1.0;
       const spd =
         GAME_CONFIG.playerBaseStats.moveSpeed *
+        this.speedMult *
         (isRunning ? GAME_CONFIG.playerBaseStats.runMultiplier : 1.0) *
         moveFactor;
 
@@ -561,7 +573,10 @@ export class Player {
   private syncTransform(): void {
     this.rig.root.position.copy(this.pos);
     this.rig.root.rotation.y = this.yaw;
-    if (this.iFrameTimer > 0 && this.dodgeTimer <= 0 && !this.dead) {
+    if (this.invisTimer > 0 && !this.dead) {
+      // Ghostly shimmer when cloaked by Prism Chameleon!
+      this.rig.root.visible = Math.floor(this.animTime * 14) % 3 !== 0;
+    } else if (this.iFrameTimer > 0 && this.dodgeTimer <= 0 && !this.dead) {
       this.rig.root.visible = Math.floor(this.animTime * 20) % 2 === 0;
     } else {
       this.rig.root.visible = true;

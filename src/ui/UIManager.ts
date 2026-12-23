@@ -12,7 +12,7 @@ import {
   getMaterial,
   getWeapon,
 } from '../data/database';
-import { getCosmeticThumbHTML, getLevelThumbHTML, getMagicThumbHTML, getMaterialThumbHTML, getWeaponThumbHTML } from './ItemIcons';
+import { getCosmeticThumbHTML, getGearThumbHTML, getLevelThumbHTML, getMagicThumbHTML, getMaterialThumbHTML, getPetThumbHTML, getWeaponThumbHTML } from './ItemIcons';
 import { HUD_ICON } from './HudIcons';
 import type {
   CombatSummary,
@@ -31,6 +31,7 @@ type ActiveModal =
   | 'material_merchant'
   | 'level_guide'
   | 'style_shop'
+  | 'pet_shop'
   | 'duels'
   | 'inventory'
   | 'settings'
@@ -44,8 +45,9 @@ export class UIManager {
 
   private mode: GameMode = 'loading';
   private activeModal: ActiveModal = null;
-  private invTab: 'weapons' | 'materials' | 'magic' = 'weapons';
-  private weaponShopTab: 'sell' | 'buy' = 'sell';
+  private invTab: 'weapons' | 'gear' | 'materials' | 'magic' = 'weapons';
+  private forgeTab: 'swords' | 'gear' = 'swords';
+  private weaponShopTab: 'sell' | 'buy' | 'gear' = 'sell';
   private matShopTab: 'buy' | 'sell' = 'buy';
   private styleTab: CosmeticSlot = 'hat';
   private lastSummary: CombatSummary | null = null;
@@ -94,6 +96,12 @@ export class UIManager {
   private dkMagicCdEl!: HTMLElement;
   private dkHeavyCdEl!: HTMLElement;
   private dkDodgeCdEl!: HTMLElement;
+  private petBtnEl!: HTMLElement;
+  private petLabelEl!: HTMLElement;
+  private petCdEl!: HTMLElement;
+  private dkPetBtnEl!: HTMLElement;
+  private dkPetLabelEl!: HTMLElement;
+  private dkPetCdEl!: HTMLElement;
   private lockBtnLabel!: HTMLElement;
 
   private waveBannerTimer: number | null = null;
@@ -188,6 +196,7 @@ export class UIManager {
           <button class="icon-btn" id="hud-btn-wshop" title="Sell Swords">${HUD_ICON.sell}<span>Sell</span></button>
           <button class="icon-btn" id="hud-btn-magic" title="Magic Shop">${HUD_ICON.spark}<span>Magic</span></button>
           <button class="icon-btn" id="hud-btn-style" title="Hero Wardrobe">${HUD_ICON.style}<span>Style</span></button>
+          <button class="icon-btn" id="hud-btn-pets" title="Companion Pets">${HUD_ICON.pet}<span>Pets</span></button>
           <button class="icon-btn accent-danger" id="hud-btn-duel" title="NPC Duels">${HUD_ICON.duel}<span>Duels</span></button>
           <button class="icon-btn" id="hud-btn-portal" title="Realm Levels">${HUD_ICON.levels}<span>Levels</span></button>
           <button class="icon-btn" id="hud-btn-inv" title="Inventory">${HUD_ICON.bag}<span>Bag</span></button>
@@ -220,6 +229,11 @@ export class UIManager {
           <div class="joystick-knob" id="joy-knob"></div>
         </div>
         <div class="action-pad">
+          <button class="act-btn pet" id="act-pet" type="button" style="display:none;">
+            ${HUD_ICON.pet}<span class="lbl" id="act-pet-lbl">Pet</span>
+            <span class="key-pip">C</span>
+            <div class="cd-overlay" id="cd-pet" style="display:none;"></div>
+          </button>
           <button class="act-btn lock" id="act-lock" type="button">${HUD_ICON.lock}<span class="lbl" id="act-lock-lbl">Lock</span><span class="key-pip">F</span></button>
           <button class="act-btn magic" id="act-magic" type="button">
             <span id="act-magic-ico" style="display:flex;width:22px;height:22px;align-items:center;justify-content:center;">${HUD_ICON.magicLock}</span>
@@ -246,6 +260,7 @@ export class UIManager {
           <button class="dk-slot" id="dk-heavy" type="button"><span class="key-pip">K</span>${HUD_ICON.heavy}<span>Heavy</span><div class="cd-overlay" id="dk-cd-heavy" style="display:none;"></div></button>
           <button class="dk-slot" id="dk-dodge" type="button"><span class="key-pip">⇧</span>${HUD_ICON.dash}<span>Dash</span><div class="cd-overlay" id="dk-cd-dodge" style="display:none;"></div></button>
           <button class="dk-slot magic" id="dk-magic" type="button"><span class="key-pip">Q</span><span id="dk-magic-ico" style="display:flex;width:17px;height:17px;">${HUD_ICON.magicLock}</span><span id="dk-magic-lbl">Magic</span><div class="cd-overlay" id="dk-cd-magic" style="display:none;"></div></button>
+          <button class="dk-slot pet" id="dk-pet" type="button" style="display:none;"><span class="key-pip">C</span>${HUD_ICON.pet}<span id="dk-pet-lbl">Pet</span><div class="cd-overlay" id="dk-cd-pet" style="display:none;"></div></button>
           <button class="dk-slot" id="dk-jump" type="button"><span class="key-pip">␣</span>${HUD_ICON.jump}<span>Jump</span></button>
           <button class="dk-slot" id="dk-lock" type="button"><span class="key-pip">F</span>${HUD_ICON.lock}<span>Lock</span></button>
         </div>
@@ -283,6 +298,12 @@ export class UIManager {
     this.dkMagicCdEl = this.hudEl.querySelector('#dk-cd-magic')!;
     this.dkHeavyCdEl = this.hudEl.querySelector('#dk-cd-heavy')!;
     this.dkDodgeCdEl = this.hudEl.querySelector('#dk-cd-dodge')!;
+    this.petBtnEl = this.hudEl.querySelector('#act-pet')!;
+    this.petLabelEl = this.hudEl.querySelector('#act-pet-lbl')!;
+    this.petCdEl = this.hudEl.querySelector('#cd-pet')!;
+    this.dkPetBtnEl = this.hudEl.querySelector('#dk-pet')!;
+    this.dkPetLabelEl = this.hudEl.querySelector('#dk-pet-lbl')!;
+    this.dkPetCdEl = this.hudEl.querySelector('#dk-cd-pet')!;
     this.lockBtnLabel = this.hudEl.querySelector('#act-lock-lbl')!;
 
     this.bindHUDButtons();
@@ -299,21 +320,42 @@ export class UIManager {
   }
 
   private bindHUDButtons(): void {
-    this.hudEl.querySelector('#hud-btn-forge')!.addEventListener('click', () => this.openModal('blacksmith'));
-    this.hudEl.querySelector('#hud-btn-wshop')!.addEventListener('click', () => this.openModal('weapon_merchant'));
-    this.hudEl.querySelector('#hud-btn-magic')!.addEventListener('click', () => this.openModal('magic_merchant'));
-    this.hudEl.querySelector('#hud-btn-style')!.addEventListener('click', () => this.openModal('style_shop'));
-    this.hudEl.querySelector('#hud-btn-duel')!.addEventListener('click', () => this.openModal('duels'));
-    this.hudEl.querySelector('#hud-btn-portal')!.addEventListener('click', () => this.openModal('level_guide'));
-    this.hudEl.querySelector('#hud-btn-inv')!.addEventListener('click', () => this.toggleInventory());
-    this.hudEl.querySelector('#hud-btn-settings')!.addEventListener('click', () => this.openModal('settings'));
-    this.lobbyReturnBtn.addEventListener('click', () => {
+    const bindInstantBtn = (id: string, fn: () => void) => {
+      const el = this.hudEl.querySelector(id) as HTMLElement | null;
+      if (!el) return;
+      let handledAt = 0;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        e.stopPropagation();
+        handledAt = performance.now();
+        this.game.audio.unlock();
+        fn();
+      });
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (performance.now() - handledAt < 450) return;
+        this.game.audio.unlock();
+        fn();
+      });
+    };
+
+    bindInstantBtn('#hud-btn-forge', () => this.openModal('blacksmith'));
+    bindInstantBtn('#hud-btn-wshop', () => this.openModal('weapon_merchant'));
+    bindInstantBtn('#hud-btn-magic', () => this.openModal('magic_merchant'));
+    bindInstantBtn('#hud-btn-style', () => this.openModal('style_shop'));
+    bindInstantBtn('#hud-btn-pets', () => this.openModal('pet_shop'));
+    bindInstantBtn('#hud-btn-duel', () => this.openModal('duels'));
+    bindInstantBtn('#hud-btn-portal', () => this.openModal('level_guide'));
+    bindInstantBtn('#hud-btn-inv', () => this.toggleInventory());
+    bindInstantBtn('#hud-btn-settings', () => this.openModal('settings'));
+    bindInstantBtn('#hud-btn-lobby', () => {
       this.closeModal();
       this.game.enterLobby();
     });
 
-    this.interactBtn.addEventListener('click', () => this.game.triggerInteract());
-    this.challengeBtn.addEventListener('click', () => this.game.triggerChallenge());
+    bindInstantBtn('#interact-btn', () => this.game.triggerInteract());
+    bindInstantBtn('#challenge-btn', () => this.game.triggerChallenge());
 
     const bindAction = (id: string, fn: () => void) => {
       const el = this.hudEl.querySelector(id)!;
@@ -336,6 +378,7 @@ export class UIManager {
     bindAction('#act-dodge', () => this.game.triggerDodge());
     bindAction('#act-jump', () => this.game.triggerJump());
     bindAction('#act-magic', () => this.game.triggerMagic());
+    bindAction('#act-pet', () => this.game.triggerPetAbility());
     bindAction('#act-lock', () => this.game.toggleLockOn());
 
     bindAction('#dk-attack', () => this.game.triggerLightAttack());
@@ -343,6 +386,7 @@ export class UIManager {
     bindAction('#dk-dodge', () => this.game.triggerDodge());
     bindAction('#dk-jump', () => this.game.triggerJump());
     bindAction('#dk-magic', () => this.game.triggerMagic());
+    bindAction('#dk-pet', () => this.game.triggerPetAbility());
     bindAction('#dk-lock', () => this.game.toggleLockOn());
   }
 
@@ -425,6 +469,7 @@ export class UIManager {
     (this.hudEl.querySelector('#hud-btn-wshop') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
     (this.hudEl.querySelector('#hud-btn-magic') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
     (this.hudEl.querySelector('#hud-btn-style') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
+    (this.hudEl.querySelector('#hud-btn-pets') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
     (this.hudEl.querySelector('#hud-btn-duel') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
     (this.hudEl.querySelector('#hud-btn-portal') as HTMLElement).style.display = inLobby ? 'inline-flex' : 'none';
     this.lobbyReturnBtn.style.display = mode === 'combat' ? 'inline-flex' : 'none';
@@ -438,6 +483,11 @@ export class UIManager {
     this.hpText.textContent = `${s.hp} / ${s.maxHp}`;
     const hpPct = Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100));
     this.hpFill.style.width = `${hpPct}%`;
+    const defPct = Math.round(this.game.economy.getDamageReduction() * 100);
+    const hpRowLeft = this.hudEl.querySelector('.hp-row span');
+    if (hpRowLeft) {
+      hpRowLeft.textContent = defPct > 0 ? `HP · DEF ${defPct}%` : 'HP';
+    }
     const playerCard = this.hudEl.querySelector('.hud-player');
     if (playerCard) {
       playerCard.classList.toggle('low-hp', s.mode === 'combat' && hpPct <= 30 && s.hp > 0);
@@ -527,6 +577,20 @@ export class UIManager {
     this.setCdOverlay(this.dkMagicCdEl, s.magicCooldown, s.magicMaxCooldown);
     this.setCdOverlay(this.dkHeavyCdEl, s.heavyCooldown, s.heavyMaxCooldown);
     this.setCdOverlay(this.dkDodgeCdEl, s.dodgeCooldown, s.dodgeMaxCooldown);
+    if (s.petHasActive) {
+      this.petBtnEl.style.display = 'flex';
+      this.dkPetBtnEl.style.display = 'flex';
+      const petLbl = s.petInvis ? 'Cloak!' : s.petName?.includes('Chameleon') ? 'Cloak' : s.petName?.includes('Wolf') ? 'Howl' : s.petName?.includes('Dragon') ? 'Star' : 'Pet';
+      this.petLabelEl.textContent = petLbl;
+      this.dkPetLabelEl.textContent = petLbl;
+      this.petBtnEl.classList.toggle('is-active', s.petInvis);
+      this.dkPetBtnEl.classList.toggle('is-active', s.petInvis);
+      this.setCdOverlay(this.petCdEl, s.petCooldown, s.petMaxCooldown);
+      this.setCdOverlay(this.dkPetCdEl, s.petCooldown, s.petMaxCooldown);
+    } else {
+      this.petBtnEl.style.display = 'none';
+      this.dkPetBtnEl.style.display = 'none';
+    }
     this.lockBtnLabel.textContent = s.lockedTargetName ? 'Locked' : 'Lock';
     this.controlsLayer.style.display = this.activeModal ? 'none' : 'block';
   }
@@ -827,6 +891,10 @@ export class UIManager {
         title = '🎨 Hero Wardrobe — Funky Style Shop';
         body = this.renderStyleShopBody();
         break;
+      case 'pet_shop':
+        title = '🐾 Mina — Pets Shop';
+        body = this.renderPetShopBody();
+        break;
       case 'duels':
         title = '⚔️ Soulforge Duel Arena — Challenge NPCs';
         body = this.renderDuelsBody();
@@ -873,6 +941,47 @@ export class UIManager {
   }
 
   private renderBlacksmithBody(): string {
+    const tabs = `
+      <div class="modal-tabs">
+        <button class="btn btn-sm ${this.forgeTab === 'swords' ? 'btn-primary' : 'btn-secondary'}" data-ftab="swords">Swords</button>
+        <button class="btn btn-sm ${this.forgeTab === 'gear' ? 'btn-primary' : 'btn-secondary'}" data-ftab="gear">Armor & Gear</button>
+      </div>
+    `;
+
+    if (this.forgeTab === 'gear') {
+      const slotLabel: Record<string, string> = { armor: 'Armor', knee_pads: 'Knee Pads', hand_guards: 'Hand Guards' };
+      const cards = this.game.economy.getAllGear().map((g) => {
+        const col = ECONOMY_CONFIG.rarityColors[g.rarity];
+        const owned = this.game.economy.ownsGear(g.id);
+        const check = this.game.economy.canCraftGear(g);
+        const reqs = g.ingredients
+          .map((ing) => {
+            const m = getMaterial(ing.materialId);
+            const have = this.game.economy.getMaterialQty(ing.materialId);
+            const ok = have >= ing.qty;
+            return `<div class="${ok ? 'req-ok' : 'req-miss'}">${ok ? '✓' : '✗'} ${m.name}: ${have} / ${ing.qty}</div>`;
+          })
+          .join('');
+        return `
+          <div class="item-card ${owned ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getGearThumbHTML(g.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row"><span class="card-name" style="color:${col}">${g.name}</span></div>
+                <span class="rarity-tag" style="color:${col};align-self:flex-start;">${slotLabel[g.slot]} · -${Math.round(g.damageReduction * 100)}% DMG</span>
+              </div>
+            </div>
+            <div class="card-desc">${g.description}</div>
+            <div class="req-list">${reqs}</div>
+            <div class="card-actions">
+              ${owned ? `<button class="btn btn-success btn-sm" disabled>Owned</button>` : `<button class="btn btn-primary btn-sm" data-forge-gear="${g.id}" ${check.ok ? '' : 'disabled'}>Forge ${slotLabel[g.slot]}</button>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+      return `${tabs}<p class="card-desc">Forge Armor, Knee Pads, and Hand Guards to reduce all incoming damage (up to 72% total).</p><div class="card-grid">${cards}</div>`;
+    }
+
     const cards = RECIPES.map((r) => {
       const w = getWeapon(r.weaponId);
       const col = ECONOMY_CONFIG.rarityColors[w.rarity];
@@ -915,6 +1024,7 @@ export class UIManager {
     }).join('');
 
     return `
+      ${tabs}
       <p class="card-desc">Gather materials from combat waves & bosses to forge swords. Sell forged swords to Rina Steel to earn coins for Magic!</p>
       <div class="card-grid">${cards}</div>
     `;
@@ -923,10 +1033,37 @@ export class UIManager {
   private renderWeaponMerchantBody(): string {
     const tabs = `
       <div class="modal-tabs">
-        <button class="btn btn-sm ${this.weaponShopTab === 'sell' ? 'btn-primary' : 'btn-secondary'}" data-wtab="sell">💰 Sell Forged Swords</button>
-        <button class="btn btn-sm ${this.weaponShopTab === 'buy' ? 'btn-primary' : 'btn-secondary'}" data-wtab="buy">🛒 Buy Swords</button>
+        <button class="btn btn-sm ${this.weaponShopTab === 'sell' ? 'btn-primary' : 'btn-secondary'}" data-wtab="sell">Sell Forged Swords</button>
+        <button class="btn btn-sm ${this.weaponShopTab === 'buy' ? 'btn-primary' : 'btn-secondary'}" data-wtab="buy">Buy Swords</button>
+        <button class="btn btn-sm ${this.weaponShopTab === 'gear' ? 'btn-primary' : 'btn-secondary'}" data-wtab="gear">Buy Armor & Gear</button>
       </div>
     `;
+
+    if (this.weaponShopTab === 'gear') {
+      const slotLabel: Record<string, string> = { armor: 'Armor', knee_pads: 'Knee Pads', hand_guards: 'Hand Guards' };
+      const buyable = this.game.economy.getAllGear().filter((g) => Boolean(g.buyPrice));
+      const cards = buyable.map((g) => {
+        const col = ECONOMY_CONFIG.rarityColors[g.rarity];
+        const owned = this.game.economy.ownsGear(g.id);
+        const canBuy = !owned && this.game.save.data.coins >= (g.buyPrice ?? 99999);
+        return `
+          <div class="item-card ${owned ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getGearThumbHTML(g.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row"><span class="card-name" style="color:${col}">${g.name}</span></div>
+                <span class="rarity-tag" style="color:${col};align-self:flex-start;">${slotLabel[g.slot]} · -${Math.round(g.damageReduction * 100)}% DMG</span>
+              </div>
+            </div>
+            <div class="card-desc">${g.description}</div>
+            <div class="card-actions">
+              ${owned ? `<button class="btn btn-success btn-sm" disabled>Owned</button>` : `<button class="btn btn-primary btn-sm" data-buy-gear="${g.id}" ${canBuy ? '' : 'disabled'}>Buy (${g.buyPrice}🪙)</button>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+      return `${tabs}<p class="card-desc">Buy starter Armor, Knee Pads, and Hand Guards here — or forge Rare/Epic/Legendary sets at Master Kuro's Blacksmith!</p><div class="card-grid">${cards}</div>`;
+    }
 
     if (this.weaponShopTab === 'sell') {
       const eq = this.game.economy.getEquippedWeapon().def;
@@ -1275,14 +1412,89 @@ export class UIManager {
     return `${tabs}<p class="card-desc">Customize your 3D hero with funky hats, wings, armor, and boots using coins from selling forged swords!</p><div class="card-grid">${cards}</div>`;
   }
 
+  private renderPetShopBody(): string {
+    const equippedId = this.game.save.data.equippedPetId;
+    const eqPet = this.game.economy.getEquippedPet();
+    const cards = this.game.economy.getAllPets().map((pet) => {
+      const col = ECONOMY_CONFIG.rarityColors[pet.rarity];
+      const owned = this.game.economy.ownsPet(pet.id);
+      const isEq = equippedId === pet.id;
+      const canAfford = this.game.save.data.coins >= pet.price;
+      const activeBadge = pet.activeType !== 'none' ? `<span class="rarity-tag" style="color:#4ade80;">ACTIVE (C)</span>` : `<span class="rarity-tag" style="color:#7dd3fc;">PASSIVE</span>`;
+      return `
+        <div class="item-card ${isEq ? 'equipped' : ''}">
+          <div class="card-header-with-thumb">
+            ${getPetThumbHTML(pet.id)}
+            <div class="card-header-meta">
+              <div class="card-title-row">
+                <span class="card-name" style="color:${col}">${pet.name}</span>
+              </div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <span class="rarity-tag" style="color:${col};">${isEq ? 'EQUIPPED' : pet.rarity}</span>
+                ${activeBadge}
+              </div>
+            </div>
+          </div>
+          <div class="stat-row" style="color:#fde68a;">${pet.abilityLabel}</div>
+          <div class="card-desc">${pet.description}</div>
+          <div class="card-actions">
+            ${
+              owned
+                ? isEq
+                  ? `<button class="btn btn-success btn-sm" disabled>Following You</button>
+                     <button class="btn btn-secondary btn-sm" data-dismiss-pet="1">Dismiss</button>`
+                  : `<button class="btn btn-primary btn-sm" data-equip-pet="${pet.id}">Summon</button>`
+                : `<button class="btn btn-primary btn-sm" data-buy-pet="${pet.id}" ${canAfford ? '' : 'disabled'}>Adopt (${pet.price}🪙)</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+    const banner = eqPet
+      ? `<div class="toast good" style="position:static;margin-bottom:4px;">Active Companion: <strong>${eqPet.name}</strong> — ${eqPet.abilityLabel}</div>`
+      : `<p class="card-desc">Adopt ultra-rare companion pets using coins earned from selling forged swords! Each pet follows you in 3D and grants powerful passive boosts or active <strong>(C)</strong> skills.</p>`;
+    return `${banner}<div class="card-grid">${cards}</div>`;
+  }
+
   private renderInventoryBody(): string {
+    const defPct = Math.round(this.game.economy.getDamageReduction() * 100);
     const tabs = `
       <div class="modal-tabs">
-        <button class="btn btn-sm ${this.invTab === 'weapons' ? 'btn-primary' : 'btn-secondary'}" data-itab="weapons">⚔️ Swords (${this.game.save.data.weapons.length})</button>
-        <button class="btn btn-sm ${this.invTab === 'materials' ? 'btn-primary' : 'btn-secondary'}" data-itab="materials">💎 Materials</button>
-        <button class="btn btn-sm ${this.invTab === 'magic' ? 'btn-primary' : 'btn-secondary'}" data-itab="magic">✨ Magic (${Object.keys(this.game.save.data.unlockedMagic).length})</button>
+        <button class="btn btn-sm ${this.invTab === 'weapons' ? 'btn-primary' : 'btn-secondary'}" data-itab="weapons">Swords (${this.game.save.data.weapons.length})</button>
+        <button class="btn btn-sm ${this.invTab === 'gear' ? 'btn-primary' : 'btn-secondary'}" data-itab="gear">Gear (${this.game.save.data.ownedGear.length}) · -${defPct}%</button>
+        <button class="btn btn-sm ${this.invTab === 'materials' ? 'btn-primary' : 'btn-secondary'}" data-itab="materials">Materials</button>
+        <button class="btn btn-sm ${this.invTab === 'magic' ? 'btn-primary' : 'btn-secondary'}" data-itab="magic">Magic (${Object.keys(this.game.save.data.unlockedMagic).length})</button>
       </div>
     `;
+
+    if (this.invTab === 'gear') {
+      const ownedList = this.game.economy.getAllGear().filter((g) => this.game.economy.ownsGear(g.id));
+      if (ownedList.length === 0) {
+        return `${tabs}<p class="card-desc">No protective gear yet. Buy starter Armor, Knee Pads, or Hand Guards from Rina Steel or forge them at Master Kuro's Blacksmith!</p>`;
+      }
+      const slotLabel: Record<string, string> = { armor: 'Armor', knee_pads: 'Knee Pads', hand_guards: 'Hand Guards' };
+      const eq = this.game.save.data.equippedGear;
+      const cards = ownedList.map((g) => {
+        const col = ECONOMY_CONFIG.rarityColors[g.rarity];
+        const isEq = eq[g.slot] === g.id;
+        return `
+          <div class="item-card ${isEq ? 'equipped' : ''}">
+            <div class="card-header-with-thumb">
+              ${getGearThumbHTML(g.id)}
+              <div class="card-header-meta">
+                <div class="card-title-row"><span class="card-name" style="color:${col}">${g.name}</span></div>
+                <span class="rarity-tag" style="color:${col};align-self:flex-start;">${isEq ? 'EQUIPPED' : slotLabel[g.slot]} · -${Math.round(g.damageReduction * 100)}% DMG</span>
+              </div>
+            </div>
+            <div class="card-desc">${g.description}</div>
+            <div class="card-actions">
+              <button class="btn ${isEq ? 'btn-success' : 'btn-primary'} btn-sm" data-equip-gear="${g.id}" ${isEq ? 'disabled' : ''}>${isEq ? 'Equipped' : 'Equip'}</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      return `${tabs}<p class="card-desc">Total Damage Reduction: <strong>${defPct}%</strong> (capped at 72%)</p><div class="card-grid">${cards}</div>`;
+    }
 
     if (this.invTab === 'weapons') {
       const cards = this.game.save.data.weapons
@@ -1414,7 +1626,7 @@ export class UIManager {
           <strong>Left Click / J:</strong> Light Slash (4-Hit Combo)<br/>
           <strong>Right Click / K:</strong> Heavy Slam Attack<br/>
           <strong>Space:</strong> Jump &nbsp;·&nbsp; <strong>Shift:</strong> Directional Dodge (i-frames)<br/>
-          <strong>Q:</strong> Cast Equipped Magic &nbsp;·&nbsp; <strong>E:</strong> Interact with NPC<br/>
+          <strong>Q:</strong> Cast Equipped Magic &nbsp;·&nbsp; <strong>C:</strong> Pet Ability &nbsp;·&nbsp; <strong>E:</strong> Interact with NPC<br/>
           <strong>F:</strong> Lock-on Target &nbsp;·&nbsp; <strong>Tab:</strong> Inventory
         </div>
       </div>
@@ -1450,8 +1662,43 @@ export class UIManager {
     });
 
     qAll('[data-wtab]', (el) => {
-      this.weaponShopTab = el.dataset.wtab as 'sell' | 'buy';
+      this.weaponShopTab = el.dataset.wtab as 'sell' | 'buy' | 'gear';
       this.pendingSellUid = null;
+      this.renderModal();
+    });
+
+    qAll('[data-ftab]', (el) => {
+      this.forgeTab = el.dataset.ftab as 'swords' | 'gear';
+      this.renderModal();
+    });
+
+    qAll('[data-buy-gear]', (el) => {
+      const res = this.game.economy.buyGear(el.dataset.buyGear!);
+      if (res.ok) {
+        this.game.audio.playCoin();
+        this.game.refreshGear();
+      }
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-forge-gear]', (el) => {
+      const res = this.game.economy.forgeGear(el.dataset.forgeGear!);
+      if (res.ok) {
+        this.game.audio.playForge();
+        this.game.refreshGear();
+      }
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-equip-gear]', (el) => {
+      const res = this.game.economy.equipGear(el.dataset.equipGear!);
+      if (res.ok) {
+        this.game.audio.playUI();
+        this.game.refreshGear();
+      }
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
       this.renderModal();
     });
 
@@ -1462,7 +1709,7 @@ export class UIManager {
     });
 
     qAll('[data-itab]', (el) => {
-      this.invTab = el.dataset.itab as 'weapons' | 'materials' | 'magic';
+      this.invTab = el.dataset.itab as 'weapons' | 'gear' | 'materials' | 'magic';
       this.renderModal();
     });
 
@@ -1490,6 +1737,36 @@ export class UIManager {
         this.game.refreshCosmetics();
         this.showToast(res.message, 'good');
       }
+      this.renderModal();
+    });
+
+    qAll('[data-buy-pet]', (el) => {
+      const res = this.game.economy.buyPet(el.dataset.buyPet!);
+      if (res.ok) {
+        this.game.audio.playCoin();
+        this.game.refreshPet();
+      }
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-equip-pet]', (el) => {
+      const res = this.game.economy.equipPet(el.dataset.equipPet!);
+      if (res.ok) {
+        this.game.audio.playUI();
+        this.game.refreshPet();
+      }
+      this.showToast(res.message, res.ok ? 'good' : 'warn');
+      this.renderModal();
+    });
+
+    qAll('[data-dismiss-pet]', () => {
+      const res = this.game.economy.equipPet(null);
+      if (res.ok) {
+        this.game.audio.playUI();
+        this.game.refreshPet();
+      }
+      this.showToast(res.message, 'info');
       this.renderModal();
     });
 
@@ -1668,6 +1945,8 @@ export class UIManager {
       await this.game.save.resetProgress();
       this.game.refreshEquippedWeapon();
       this.game.refreshCosmetics();
+      this.game.refreshGear();
+      this.game.refreshPet();
       this.confirmReset = false;
       this.showToast('Progress reset to starter state.', 'info');
       this.closeModal();

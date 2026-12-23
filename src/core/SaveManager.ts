@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../config';
-import type { EquippedCosmetics, GameSettings, OwnedWeapon, SaveData } from '../types';
-import { getCosmetic, getMagic, getMaterial, getWeapon } from '../data/database';
+import type { EquippedCosmetics, EquippedGear, GameSettings, OwnedWeapon, SaveData } from '../types';
+import { getCosmetic, getGear, getMagic, getMaterial, getPet, getWeapon } from '../data/database';
 import type { PlayablesSDK } from './PlayablesSDK';
 
 export const DEFAULT_COSMETICS: EquippedCosmetics = {
@@ -38,6 +38,10 @@ export function createDefaultSave(): SaveData {
     equippedMagicId: null,
     ownedCosmetics: Object.values(DEFAULT_COSMETICS),
     equippedCosmetics: { ...DEFAULT_COSMETICS },
+    ownedGear: [],
+    equippedGear: { armor: null, knee_pads: null, hand_guards: null },
+    ownedPets: [],
+    equippedPetId: null,
     duelWins: {},
     settings: {
       sfxVolume: 0.75,
@@ -141,6 +145,30 @@ function sanitizeSave(raw: unknown): SaveData {
     pants: typeof eqCos.pants === 'string' && baseOwned.has(eqCos.pants) ? eqCos.pants : DEFAULT_COSMETICS.pants,
   };
 
+  const ownedGearSet = new Set<string>();
+  if (Array.isArray(d.ownedGear)) {
+    for (const id of d.ownedGear) {
+      if (typeof id === 'string' && getGear(id)) ownedGearSet.add(id);
+    }
+  }
+  const eqG = (d.equippedGear ?? {}) as Partial<EquippedGear>;
+  const equippedGear: EquippedGear = {
+    armor: typeof eqG.armor === 'string' && ownedGearSet.has(eqG.armor) ? eqG.armor : null,
+    knee_pads: typeof eqG.knee_pads === 'string' && ownedGearSet.has(eqG.knee_pads) ? eqG.knee_pads : null,
+    hand_guards: typeof eqG.hand_guards === 'string' && ownedGearSet.has(eqG.hand_guards) ? eqG.hand_guards : null,
+  };
+
+  const ownedPetsSet = new Set<string>();
+  if (Array.isArray(d.ownedPets)) {
+    for (const id of d.ownedPets) {
+      if (typeof id === 'string' && getPet(id)) ownedPetsSet.add(id);
+    }
+  }
+  const equippedPetId =
+    typeof d.equippedPetId === 'string' && ownedPetsSet.has(d.equippedPetId)
+      ? d.equippedPetId
+      : null;
+
   const duelWins: Record<string, number> = {};
   if (d.duelWins && typeof d.duelWins === 'object') {
     for (const [k, v] of Object.entries(d.duelWins)) {
@@ -187,6 +215,10 @@ function sanitizeSave(raw: unknown): SaveData {
     equippedMagicId,
     ownedCosmetics: Array.from(baseOwned),
     equippedCosmetics,
+    ownedGear: Array.from(ownedGearSet),
+    equippedGear,
+    ownedPets: Array.from(ownedPetsSet),
+    equippedPetId,
     duelWins,
     settings,
     stats,

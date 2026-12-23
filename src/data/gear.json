@@ -1,0 +1,193 @@
+[
+  {
+    "id": "leather_vest",
+    "slot": "armor",
+    "name": "Leather Vest",
+    "rarity": "common",
+    "damageReduction": 0.08,
+    "description": "Supple reinforced chest vest that softens enemy blows.",
+    "buyPrice": 110,
+    "sellPrice": 42,
+    "ingredients": [
+      { "materialId": "leather", "qty": 4 },
+      { "materialId": "wood", "qty": 2 }
+    ],
+    "primaryColor": "#92400e",
+    "accentColor": "#fde68a"
+  },
+  {
+    "id": "iron_chestplate",
+    "slot": "armor",
+    "name": "Iron Chestplate",
+    "rarity": "uncommon",
+    "damageReduction": 0.16,
+    "description": "Riveted iron breastplate forged for tough frontline brawls.",
+    "buyPrice": 260,
+    "sellPrice": 110,
+    "ingredients": [
+      { "materialId": "iron_ore", "qty": 6 },
+      { "materialId": "hardened_leather", "qty": 3 }
+    ],
+    "primaryColor": "#64748b",
+    "accentColor": "#e2e8f0"
+  },
+  {
+    "id": "frost_aegis",
+    "slot": "armor",
+    "name": "Frost Aegis",
+    "rarity": "rare",
+    "damageReduction": 0.25,
+    "description": "Glacial crystal armor radiating a protective chill.",
+    "sellPrice": 260,
+    "ingredients": [
+      { "materialId": "frost_crystal", "qty": 5 },
+      { "materialId": "silver_ore", "qty": 5 }
+    ],
+    "primaryColor": "#0284c7",
+    "accentColor": "#bae6fd"
+  },
+  {
+    "id": "astral_cuirass",
+    "slot": "armor",
+    "name": "Astral Cuirass",
+    "rarity": "legendary",
+    "damageReduction": 0.36,
+    "description": "Starforged mythril plate built to withstand final bosses.",
+    "sellPrice": 820,
+    "ingredients": [
+      { "materialId": "ancient_core", "qty": 2 },
+      { "materialId": "starforged_sigil", "qty": 2 },
+      { "materialId": "dragon_scale", "qty": 4 }
+    ],
+    "primaryColor": "#1e3a8a",
+    "accentColor": "#fde047"
+  },
+
+  {
+    "id": "cloth_kneepads",
+    "slot": "knee_pads",
+    "name": "Leather Knee Pads",
+    "rarity": "common",
+    "damageReduction": 0.04,
+    "description": "Sturdy stitched knee pads cushioning heavy landings and strikes.",
+    "buyPrice": 75,
+    "sellPrice": 28,
+    "ingredients": [
+      { "materialId": "leather", "qty": 3 },
+      { "materialId": "stone", "qty": 2 }
+    ],
+    "primaryColor": "#78350f",
+    "accentColor": "#d97706"
+  },
+  {
+    "id": "steel_kneepads",
+    "slot": "knee_pads",
+    "name": "Steel Knee Pads",
+    "rarity": "uncommon",
+    "damageReduction": 0.09,
+    "description": "Tempered steel knee guards that deflect low sweeps.",
+    "buyPrice": 185,
+    "sellPrice": 76,
+    "ingredients": [
+      { "materialId": "iron_ore", "qty": 4 },
+      { "materialId": "stone", "qty": 4 }
+    ],
+    "primaryColor": "#475569",
+    "accentColor": "#cbd5e1"
+  },
+  {
+    "id": "ember_kneepads",
+    "slot": "knee_pads",
+    "name": "Ember Knee Pads",
+    "rarity": "rare",
+    "damageReduction": 0.14,
+    "description": "Volcanic plates forged to blunt brutal boss shockwaves.",
+    "sellPrice": 195,
+    "ingredients": [
+      { "materialId": "flame_essence", "qty": 4 },
+      { "materialId": "hardened_leather", "qty": 4 }
+    ],
+    "primaryColor": "#9a3412",
+    "accentColor": "#fb923c"
+  },
+  {
+    "id": "void_kneepads",
+    "slot": "knee_pads",
+    "name": "Void Knee Pads",
+    "rarity": "epic",
+    "damageReduction": 0.19,
+    "description": "Abyssal knee armor that absorbs kinetic force on impact.",
+    "sellPrice": 460,
+    "ingredients": [
+      { "materialId": "abyssal_shard", "qty": 4 },
+      { "materialId": "void_heart", "qty": 2 },
+      { "materialId": "shadow_fragment", "qty": 3 }
+    ],
+    "primaryColor": "#4c1d95",
+    "accentColor": "#f43f5e"
+  },
+
+  {
+    "id": "leather_wraps",
+    "slot": "hand_guards",
+    "name": "Leather Hand Guards",
+    "rarity": "common",
+    "damageReduction": 0.04,
+    "description": "Thick wrist wraps that steady your guard against slashes.",
+    "buyPrice": 70,
+    "sellPrice": 26,
+    "ingredients": [
+      { "materialId": "leather", "qty": 3 },
+      { "materialId": "wood", "qty": 2 }
+    ],
+    "primaryColor": "#78350f",
+    "accentColor": "#fde68a"
+  },
+  {
+    "id": "iron_gauntlets",
+    "slot": "hand_guards",
+    "name": "Iron Hand Guards",
+    "rarity": "uncommon",
+    "damageReduction": 0.08,
+    "description": "Forged iron bracers built for parrying fierce strikes.",
+    "buyPrice": 180,
+    "sellPrice": 72,
+    "ingredients": [
+      { "materialId": "iron_ore", "qty": 5 },
+      { "materialId": "hardened_leather", "qty": 2 }
+    ],
+    "primaryColor": "#475569",
+    "accentColor": "#e2e8f0"
+  },
+  {
+    "id": "storm_gauntlets",
+    "slot": "hand_guards",
+    "name": "Storm Hand Guards",
+    "rarity": "rare",
+    "damageReduction": 0.12,
+    "description": "Charged gauntlets warding off thunder and magic bursts.",
+    "sellPrice": 230,
+    "ingredients": [
+      { "materialId": "lightning_core", "qty": 2 },
+      { "materialId": "tempest_feather", "qty": 3 },
+      { "materialId": "silver_ore", "qty": 3 }
+    ],
+    "primaryColor": "#1d4ed8",
+    "accentColor": "#fde047"
+  },
+  {
+    "id": "celestial_gauntlets",
+    "slot": "hand_guards",
+    "name": "Celestial Guards",
+    "rarity": "legendary",
+    "damageReduction": 0.17,
+    "description": "Radiant gauntlets shielding your hands with starlight.",
+    "sellPrice": 620,
+    "ingredients": [
+      { "materialId": "celestial_shard", "qty": 4 },
+      { "materialId": "starforged_sigil", "qty": 2 }
+    ],
+    "primaryColor": "#f8fafc",
+    "accentColor": "#38bdf8"
+  }
+]

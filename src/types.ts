@@ -6,7 +6,7 @@ export type GraphicsQuality = 'low' | 'medium' | 'high';
 
 export type GameMode = 'loading' | 'menu' | 'lobby' | 'combat' | 'victory' | 'defeat';
 
-export type NPCId = 'blacksmith' | 'weapon_merchant' | 'magic_merchant' | 'material_merchant' | 'level_guide';
+export type NPCId = 'blacksmith' | 'weapon_merchant' | 'magic_merchant' | 'material_merchant' | 'level_guide' | 'pet_shop';
 
 export type WeaponPassive =
   | 'none'
@@ -112,6 +112,8 @@ export interface EnemyDef {
   fireResist?: number;
   loot: LootEntry[];
   isBoss?: boolean;
+  magicIds?: string[];
+  magicCooldown?: number;
 }
 
 export interface WaveSpawn {
@@ -210,6 +212,50 @@ export interface DuelistDef {
   rewards: Array<{ materialId: string; qty: number }>;
 }
 
+export type GearSlot = 'armor' | 'knee_pads' | 'hand_guards';
+
+export interface GearDef {
+  id: string;
+  slot: GearSlot;
+  name: string;
+  rarity: Rarity;
+  damageReduction: number; // 0.04..0.36
+  description: string;
+  buyPrice?: number;
+  sellPrice: number;
+  ingredients: Array<{ materialId: string; qty: number }>;
+  primaryColor: string;
+  accentColor: string;
+}
+
+export interface EquippedGear {
+  armor: string | null;
+  knee_pads: string | null;
+  hand_guards: string | null;
+}
+
+export type PetActiveType = 'none' | 'invisibility' | 'howl_heal' | 'starbreath';
+
+export interface PetDef {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  price: number;
+  description: string;
+  abilityLabel: string;
+  speedMult?: number; // e.g. 1.24 for +24%
+  jumpMult?: number; // e.g. 1.38 for +38%
+  damageMult?: number; // e.g. 1.22 for +22%
+  extraDef?: number; // e.g. 0.15 for +15%
+  bonusMaxHp?: number; // e.g. 40
+  cooldownMult?: number; // e.g. 0.75 for -25% cooldowns
+  activeType: PetActiveType;
+  activeCooldown?: number;
+  activeDuration?: number;
+  primaryColor: string;
+  accentColor: string;
+}
+
 export interface SaveData {
   version: number;
   coins: number;
@@ -223,6 +269,10 @@ export interface SaveData {
   equippedMagicId: string | null;
   ownedCosmetics: string[];
   equippedCosmetics: EquippedCosmetics;
+  ownedGear: string[];
+  equippedGear: EquippedGear;
+  ownedPets: string[];
+  equippedPetId: string | null;
   duelWins: Record<string, number>;
   settings: GameSettings;
   stats: PlayerStatsRecord;

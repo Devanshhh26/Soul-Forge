@@ -84,6 +84,12 @@ export class EnemyEntity {
     this.hpBarGroup.add(bg, this.hpBarFill);
     this.hpBarGroup.visible = !def.isBoss;
     this.rig.root.add(this.hpBarGroup);
+
+    if (def.magicIds && def.magicIds.length > 0) {
+      this.magicIds = [...def.magicIds];
+      this.magicBaseCooldown = def.magicCooldown ?? 5.5;
+      this.magicCooldownTimer = 2.8;
+    }
   }
 
   getHitRadius(): number {
@@ -238,7 +244,8 @@ export class EnemyManager {
     cameraPos: THREE.Vector3,
     arenaRadius: number,
     cb: EnemyActionCallbacks,
-    colliders?: WorldCollider[]
+    colliders?: WorldCollider[],
+    playerInvisible = false
   ): void {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -275,12 +282,14 @@ export class EnemyManager {
       e.attackCooldown = Math.max(0, e.attackCooldown - dt);
       if (e.isDuelist) {
         updateRigWeaponFX(e.rig, e.animTime);
+      }
+      if (e.magicIds.length > 0 && !playerInvisible) {
         e.magicCooldownTimer = Math.max(0, e.magicCooldownTimer - dt);
-        if (e.state === 'chase' && e.magicCooldownTimer <= 0 && e.magicIds.length > 0) {
+        if (e.state === 'chase' && e.magicCooldownTimer <= 0) {
           const mid = e.magicIds[Math.floor(Math.random() * e.magicIds.length)];
           const origin = new THREE.Vector3(e.pos.x, 1.5, e.pos.z);
           cb.onCastMagic?.(e, mid, origin, playerPos, Math.round(e.damage * (e.phase === 2 ? 1.18 : 1.0)));
-          e.magicCooldownTimer = e.magicBaseCooldown * (e.phase === 2 ? 0.72 : 1.0);
+          e.magicCooldownTimer = e.magicBaseCooldown * (e.phase === 2 ? 0.74 : 1.0);
           e.state = 'recover';
           e.stateTimer = 0.35;
         }
@@ -305,6 +314,14 @@ export class EnemyManager {
         }
         case 'chase': {
           teleMat.opacity = 0;
+          if (playerInvisible) {
+            // Lose track of cloaked player so they can reposition freely!
+            e.vel.x *= Math.pow(0.08, dt);
+            e.vel.z *= Math.pow(0.08, dt);
+            e.rig.leftLegPivot.rotation.x = 0;
+            e.rig.rightLegPivot.rotation.x = 0;
+            break;
+          }
           e.yaw = targetYaw;
           e.rig.bodyPivot.rotation.x = 0.08;
 

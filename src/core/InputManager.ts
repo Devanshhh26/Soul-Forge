@@ -19,6 +19,7 @@ export class InputManager {
   onJump?: () => void;
   onDodge?: () => void;
   onMagic?: () => void;
+  onPetAbility?: () => void;
   onInteract?: () => void;
   onChallenge?: () => void;
   onInventory?: () => void;
@@ -116,6 +117,9 @@ export class InputManager {
         break;
       case 'KeyQ':
         this.onMagic?.();
+        break;
+      case 'KeyC':
+        this.onPetAbility?.();
         break;
       case 'KeyE':
         this.onInteract?.();
