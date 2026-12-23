@@ -317,6 +317,13 @@ export class UIManager {
 
     const bindAction = (id: string, fn: () => void) => {
       const el = this.hudEl.querySelector(id)!;
+      el.addEventListener(
+        'touchstart',
+        (e) => {
+          e.preventDefault();
+        },
+        { passive: false }
+      );
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -362,6 +369,20 @@ export class UIManager {
       this.game.input.setTouchMove(0, 0);
     };
 
+    zone.addEventListener(
+      'touchstart',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+    zone.addEventListener(
+      'touchmove',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
     zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
