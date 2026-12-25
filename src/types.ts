@@ -273,6 +273,7 @@ export interface SaveData {
   equippedGear: EquippedGear;
   ownedPets: string[];
   equippedPetId: string | null;
+  hasSeenTutorial: boolean;
   duelWins: Record<string, number>;
   settings: GameSettings;
   stats: PlayerStatsRecord;

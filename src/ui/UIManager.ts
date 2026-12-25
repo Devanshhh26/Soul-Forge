@@ -14,6 +14,16 @@ import {
 } from '../data/database';
 import { getCosmeticThumbHTML, getGearThumbHTML, getLevelThumbHTML, getMagicThumbHTML, getMaterialThumbHTML, getPetThumbHTML, getWeaponThumbHTML } from './ItemIcons';
 import { HUD_ICON } from './HudIcons';
+
+type GuideSlideKey =
+  | 'portal'
+  | 'blacksmith'
+  | 'weapon_shop'
+  | 'material_shop'
+  | 'magic_shop'
+  | 'pet_shop'
+  | 'style_shop'
+  | 'duels';
 import type {
   CombatSummary,
   CosmeticSlot,
@@ -54,6 +64,103 @@ export class UIManager {
   private pendingSellUid: string | null = null;
   private confirmSellAllMats = false;
   private confirmReset = false;
+  private guideActive = false;
+  private guideIndex = 0;
+  private guideEl!: HTMLElement;
+  private readonly guideSlides: Array<{
+    key: GuideSlideKey;
+    badge: string;
+    title: string;
+    location: string;
+    body: string;
+    tip: string;
+  }> = [
+    {
+      key: 'portal',
+      badge: 'Story · Realm Portal',
+      title: 'Defend Soulforge Village',
+      location: 'North Edge of the Plaza · Portal Guide',
+      body: 'After dark, monsters crawl out of the Realm Portal to haunt Soulforge Village. Step inside and defeat every wave and boss beyond the portal so your village can live in peace!',
+      tip: 'Clear each realm to unlock stronger enemies, bosses, and rarer forging materials.',
+    },
+    {
+      key: 'blacksmith',
+      badge: 'Shop 1 of 6 · Blacksmith',
+      title: 'Master Kuro — Forge',
+      location: 'West of the Plaza',
+      body: 'Bring materials looted inside the portal to forge stronger swords and protective Armor, Knee Pads, and Hand Guards that reduce incoming damage.',
+      tip: 'Different material combos unlock elemental blades with special passives!',
+    },
+    {
+      key: 'weapon_shop',
+      badge: 'Shop 2 of 6 · Marketplace',
+      title: 'Rina Steel — Weapon Shop',
+      location: 'South-East of the Plaza',
+      body: 'Sell the swords you forge to earn gold coins, compare weapon stats, and buy starter defensive Armor, Knee Pads, and Hand Guards.',
+      tip: 'Selling forged swords is your main way to earn coins for magic and pets!',
+    },
+    {
+      key: 'material_shop',
+      badge: 'Shop 3 of 6 · Merchant',
+      title: 'Torin — Material Merchant',
+      location: 'North-West (Left of the Portal)',
+      body: 'Trade crafting materials like Iron Ore, Wood, and Monster Fangs whenever you need extra supplies—or cash out spares with Sell All.',
+      tip: 'Use the per-item Sell All button to clear extra loot quickly.',
+    },
+    {
+      key: 'magic_shop',
+      badge: 'Shop 4 of 6 · Arcane Tower',
+      title: 'Sage Lyra — Magic Shop',
+      location: 'East of the Plaza',
+      body: 'Spend coins earned from forged swords to unlock and upgrade elemental spells—Fireball, Ice Shards, Lightning Strike, Wind Slash, Earthquake, and more!',
+      tip: 'Press Q (or tap Magic) in combat to unleash your equipped spell.',
+    },
+    {
+      key: 'pet_shop',
+      badge: 'Shop 5 of 6 · Sanctuary',
+      title: 'Mina — Pets Shop',
+      location: 'North-East (Right of the Portal)',
+      body: 'Adopt rare 3D companion pets like the Sky Eagle for huge jumps, Shadow Cat for speed, Prism Chameleon for temporary invisibility, or the Celestial Dragon!',
+      tip: 'Pets with active abilities trigger on C (or the green Pet button in combat).',
+    },
+    {
+      key: 'style_shop',
+      badge: 'Shop 6 of 6 · Wardrobe',
+      title: 'Hero Wardrobe — Style Shop',
+      location: 'Open Anytime from the Top-Right Dock',
+      body: 'Customize your 3D hero with funky hats, masks, angel & dragon wings, capes, outfits, and boots using your coins.',
+      tip: 'Show off your unique look around the village and in 1v1 duels!',
+    },
+    {
+      key: 'duels',
+      badge: 'Bonus · Practice & Rewards',
+      title: 'Challenge NPCs to Duels',
+      location: 'Walk Up to Shopkeepers or Strolling Villagers',
+      body: 'Want to master your sword combos, dodging, and magic? Challenge wandering villagers (E) or shopkeepers (R) to 1v1 duels—each has their own difficulty, sword, and spells!',
+      tip: 'Defeat duelists to earn bonus crafting materials and prove your strength.',
+    },
+  ];
+  private guideKeyHandler = (e: KeyboardEvent) => {
+    if (!this.guideActive) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.closeGuide();
+    } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+      e.preventDefault();
+      if (this.guideIndex < this.guideSlides.length - 1) {
+        this.guideIndex += 1;
+        this.game.audio.playUI();
+        this.renderGuide();
+      } else {
+        this.closeGuide();
+      }
+    } else if (e.key === 'ArrowLeft' && this.guideIndex > 0) {
+      e.preventDefault();
+      this.guideIndex -= 1;
+      this.game.audio.playUI();
+      this.renderGuide();
+    }
+  };
 
   // Persistent DOM refs for zero-flicker HUD updates
   private loadingEl!: HTMLElement;
@@ -317,6 +424,10 @@ export class UIManager {
     this.modalHost = document.createElement('div');
     this.modalHost.style.display = 'none';
     this.root.appendChild(this.modalHost);
+
+    this.guideEl = document.createElement('div');
+    this.guideEl.style.display = 'none';
+    this.root.appendChild(this.guideEl);
   }
 
   private bindHUDButtons(): void {
@@ -476,6 +587,11 @@ export class UIManager {
 
     if (mode !== 'lobby' && mode !== 'combat' && mode !== 'victory' && mode !== 'defeat') {
       this.closeModal();
+      this.guideActive = false;
+      this.guideEl.style.display = 'none';
+      window.removeEventListener('keydown', this.guideKeyHandler);
+    } else if (mode === 'lobby' && this.game && !this.game.save.data.hasSeenTutorial && !this.guideActive) {
+      this.openGuide();
     }
   }
 
@@ -534,7 +650,7 @@ export class UIManager {
       }
     };
 
-    if (!this.activeModal && s.mode === 'lobby' && s.nearbyNPC) {
+    if (!this.activeModal && !this.guideActive && s.mode === 'lobby' && s.nearbyNPC) {
       this.interactGroup.classList.add('visible');
       applyDiffClass(this.interactBtn);
       this.interactBtn.querySelector('#interact-label')!.textContent = `${s.nearbyNPC.name} · ${s.nearbyNPC.role}`;
@@ -545,7 +661,7 @@ export class UIManager {
       } else {
         this.challengeBtn.style.display = 'none';
       }
-    } else if (!this.activeModal && s.mode === 'lobby' && s.nearbyVillager) {
+    } else if (!this.activeModal && !this.guideActive && s.mode === 'lobby' && s.nearbyVillager) {
       this.interactGroup.classList.add('visible');
       applyDiffClass(this.interactBtn, s.nearbyVillager.difficulty);
       this.interactBtn.querySelector('#interact-label')!.textContent = `Duel ${s.nearbyVillager.name} · ${s.nearbyVillager.difficulty}`;
@@ -592,7 +708,7 @@ export class UIManager {
       this.dkPetBtnEl.style.display = 'none';
     }
     this.lockBtnLabel.textContent = s.lockedTargetName ? 'Locked' : 'Lock';
-    this.controlsLayer.style.display = this.activeModal ? 'none' : 'block';
+    this.controlsLayer.style.display = this.activeModal || this.guideActive ? 'none' : 'block';
   }
 
   private setCdOverlay(el: HTMLElement, cd: number, maxCd: number): void {
@@ -681,9 +797,104 @@ export class UIManager {
     this.confirmReset = false;
     this.modalHost.style.display = 'none';
     this.modalHost.innerHTML = '';
+    if (!this.guideActive && (this.mode === 'lobby' || this.mode === 'combat')) {
+      this.game.setUIBlocked(false);
+    }
+  }
+
+  openGuide(): void {
+    this.closeModal();
+    this.guideActive = true;
+    this.guideIndex = 0;
+    this.game.setUIBlocked(true);
+    this.controlsLayer.style.display = 'none';
+    this.interactGroup.classList.remove('visible');
+    window.addEventListener('keydown', this.guideKeyHandler);
+    this.renderGuide();
+  }
+
+  closeGuide(): void {
+    this.guideActive = false;
+    this.guideEl.style.display = 'none';
+    this.guideEl.innerHTML = '';
+    window.removeEventListener('keydown', this.guideKeyHandler);
+    if (!this.game.save.data.hasSeenTutorial) {
+      this.game.save.data.hasSeenTutorial = true;
+      this.game.save.scheduleSave();
+    }
     if (this.mode === 'lobby' || this.mode === 'combat') {
       this.game.setUIBlocked(false);
     }
+    this.game.audio.playUI();
+  }
+
+  private renderGuide(): void {
+    const slide = this.guideSlides[this.guideIndex];
+    const total = this.guideSlides.length;
+    const isLast = this.guideIndex === total - 1;
+    const dots = this.guideSlides
+      .map(
+        (s, i) =>
+          `<button type="button" class="guide-dot ${i === this.guideIndex ? 'active' : ''}" data-gdot="${i}" aria-label="${s.title}"></button>`
+      )
+      .join('');
+
+    this.guideEl.className = 'modal-backdrop guide-backdrop';
+    this.guideEl.style.display = 'flex';
+    this.guideEl.innerHTML = `
+      <div class="guide-card">
+        <div class="guide-top-row">
+          <span class="guide-badge">${slide.badge}</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="guide-skip">Skip Tour ✕</button>
+        </div>
+        <div class="guide-main">
+          <div class="guide-art"><img src="./guide/${slide.key}.jpg" alt="${slide.title}" loading="eager" /></div>
+          <div class="guide-copy">
+            <h2>${slide.title}</h2>
+            <div class="guide-loc">📍 ${slide.location}</div>
+            <p class="guide-body">${slide.body}</p>
+            <div class="guide-tip">💡 ${slide.tip}</div>
+          </div>
+        </div>
+        <div class="guide-footer">
+          <div class="guide-dots">${dots}</div>
+          <div class="guide-nav">
+            <button type="button" class="btn btn-secondary btn-sm" id="guide-prev" ${this.guideIndex === 0 ? 'disabled' : ''}>← Back</button>
+            <button type="button" class="btn ${isLast ? 'btn-play' : 'btn-primary'} btn-sm guide-next-btn" id="guide-next">
+              ${isLast ? 'Defend Village!' : 'Next →'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    this.guideEl.querySelector('#guide-skip')!.addEventListener('click', () => this.closeGuide());
+    this.guideEl.querySelector('#guide-prev')?.addEventListener('click', () => {
+      if (this.guideIndex > 0) {
+        this.guideIndex -= 1;
+        this.game.audio.playUI();
+        this.renderGuide();
+      }
+    });
+    this.guideEl.querySelector('#guide-next')!.addEventListener('click', () => {
+      if (isLast) {
+        this.closeGuide();
+      } else {
+        this.guideIndex += 1;
+        this.game.audio.playUI();
+        this.renderGuide();
+      }
+    });
+    this.guideEl.querySelectorAll('[data-gdot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number((btn as HTMLElement).dataset.gdot);
+        if (Number.isFinite(idx)) {
+          this.guideIndex = idx;
+          this.game.audio.playUI();
+          this.renderGuide();
+        }
+      });
+    });
   }
 
   showCombatSummary(summary: CombatSummary): void {
@@ -1604,6 +1815,10 @@ export class UIManager {
       <div class="setting-row"><span>Screen Shake</span><input type="checkbox" id="set-shake" ${s.screenShake ? 'checked' : ''} /></div>
       <div class="setting-row"><span>Performance Mode</span><input type="checkbox" id="set-perf" ${s.performanceMode ? 'checked' : ''} /></div>
       <div class="setting-row">
+        <span>Village Guide</span>
+        <button class="btn btn-secondary btn-sm" id="btn-replay-guide">Replay Story & Shop Tour</button>
+      </div>
+      <div class="setting-row">
         <span>Save Data</span>
         <div style="display:flex;gap:8px;">
           ${
@@ -1931,6 +2146,10 @@ export class UIManager {
       this.game.save.data.settings.performanceMode = perf.checked;
       this.game.applySettings();
       this.game.save.scheduleSave();
+    });
+
+    this.modalHost.querySelector('#btn-replay-guide')?.addEventListener('click', () => {
+      this.openGuide();
     });
 
     this.modalHost.querySelector('#btn-reset')?.addEventListener('click', () => {

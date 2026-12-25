@@ -1115,3 +1115,179 @@ body,
   .action-pad { transform: scale(0.84); transform-origin: bottom right; }
   .joystick-zone { transform: scale(0.84); transform-origin: bottom left; }
 }
+
+/* First-Time Story & Village Guide Tour */
+.guide-backdrop {
+  z-index: 65;
+  padding: 12px;
+}
+
+.guide-card {
+  width: min(680px, 96vw);
+  max-height: min(92vh, 580px);
+  background: linear-gradient(180deg, rgba(20, 24, 35, 0.99), rgba(11, 14, 21, 0.99));
+  border: 1.5px solid var(--border-brass);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: modalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.guide-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.guide-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.guide-art {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid rgba(226, 232, 240, 0.22);
+  background: #090d16;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+  line-height: 0;
+}
+
+.guide-art img,
+.guide-art svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  max-height: 236px;
+  display: block;
+}
+
+.guide-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-copy h2 {
+  font-size: clamp(18px, 3vw, 23px);
+  font-weight: 900;
+  color: #fffbeb;
+  letter-spacing: 0.02em;
+}
+
+.guide-loc {
+  font-size: 11px;
+  font-weight: 800;
+  color: #38bdf8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.guide-body {
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #e2e8f0;
+}
+
+.guide-tip {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+
+.guide-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  flex-wrap: wrap;
+}
+
+.guide-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 232, 240, 0.45);
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  padding: 0;
+  transition: width 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.guide-dot.active {
+  width: 24px;
+  background: var(--accent);
+  border-color: #fef08a;
+}
+
+.guide-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide-next-btn {
+  padding: 8px 18px !important;
+  font-size: 13px !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Compact side-by-side layout on short landscape phones */
+@media (max-height: 480px) and (min-width: 540px) {
+  .guide-card {
+    max-height: 94vh;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .guide-main {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .guide-art {
+    width: 48%;
+    min-width: 48%;
+  }
+  .guide-art img,
+  .guide-art svg {
+    max-height: 196px;
+  }
+  .guide-copy h2 { font-size: 17px; }
+  .guide-body { font-size: 12.5px; line-height: 1.38; }
+  .guide-tip { font-size: 11px; padding: 4px 8px; }
+}
