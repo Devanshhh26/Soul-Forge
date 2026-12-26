@@ -178,6 +178,7 @@ export class UIManager {
   private interactGroup!: HTMLElement;
   private interactBtn!: HTMLButtonElement;
   private challengeBtn!: HTMLButtonElement;
+  private walkthroughCard!: HTMLElement;
   private controlsLayer!: HTMLElement;
 
   // HUD inner refs
@@ -318,6 +319,18 @@ export class UIManager {
       </div>
 
       <div class="combo-badge" id="combo-badge">2 HIT!</div>
+      <div class="walkthrough-banner" id="walkthrough-banner" style="display:none;">
+        <div class="wt-head">
+          <span class="wt-step" id="wt-step">1 / 7</span>
+          <span class="wt-dist" id="wt-dist">18m</span>
+          <div class="wt-actions">
+            <button type="button" class="wt-btn wt-next" id="wt-next">Next →</button>
+            <button type="button" class="wt-btn wt-skip" id="wt-skip">Skip</button>
+          </div>
+        </div>
+        <div class="wt-title" id="wt-title">Master Kuro — Forge</div>
+        <div class="wt-desc" id="wt-desc">Follow the glowing arrows!</div>
+      </div>
       <div class="loot-feed" id="loot-feed"></div>
       <div class="interact-group" id="interact-group">
         <button class="interact-prompt" id="interact-btn" type="button">
@@ -394,6 +407,7 @@ export class UIManager {
     this.interactGroup = this.hudEl.querySelector('#interact-group')!;
     this.interactBtn = this.hudEl.querySelector('#interact-btn')!;
     this.challengeBtn = this.hudEl.querySelector('#challenge-btn')!;
+    this.walkthroughCard = this.hudEl.querySelector('#walkthrough-banner')!;
     this.controlsLayer = this.hudEl.querySelector('#controls-layer')!;
     this.magicIconEl = this.hudEl.querySelector('#act-magic-ico')!;
     this.magicLabelEl = this.hudEl.querySelector('#act-magic-lbl')!;
@@ -467,6 +481,8 @@ export class UIManager {
 
     bindInstantBtn('#interact-btn', () => this.game.triggerInteract());
     bindInstantBtn('#challenge-btn', () => this.game.triggerChallenge());
+    bindInstantBtn('#wt-next', () => this.game.advanceWalkthrough());
+    bindInstantBtn('#wt-skip', () => this.game.skipWalkthrough());
 
     const bindAction = (id: string, fn: () => void) => {
       const el = this.hudEl.querySelector(id)!;
@@ -590,8 +606,6 @@ export class UIManager {
       this.guideActive = false;
       this.guideEl.style.display = 'none';
       window.removeEventListener('keydown', this.guideKeyHandler);
-    } else if (mode === 'lobby' && this.game && !this.game.save.data.hasSeenTutorial && !this.guideActive) {
-      this.openGuide();
     }
   }
 
@@ -708,6 +722,19 @@ export class UIManager {
       this.dkPetBtnEl.style.display = 'none';
     }
     this.lockBtnLabel.textContent = s.lockedTargetName ? 'Locked' : 'Lock';
+    if (s.walkthrough && !this.activeModal && !this.guideActive && s.mode === 'lobby') {
+      const wt = s.walkthrough;
+      this.walkthroughCard.style.display = 'flex';
+      this.walkthroughCard.style.borderColor = wt.accent;
+      this.walkthroughCard.querySelector('#wt-step')!.textContent = wt.role.toUpperCase();
+      (this.walkthroughCard.querySelector('#wt-step') as HTMLElement).style.color = wt.accent;
+      this.walkthroughCard.querySelector('#wt-dist')!.textContent = wt.dist <= 5 ? 'Here!' : `${wt.dist}m →`;
+      this.walkthroughCard.querySelector('#wt-title')!.textContent = wt.title;
+      this.walkthroughCard.querySelector('#wt-desc')!.textContent = wt.desc;
+      this.walkthroughCard.querySelector('#wt-next')!.textContent = wt.step >= wt.total ? 'Got It!' : 'Next →';
+    } else {
+      this.walkthroughCard.style.display = 'none';
+    }
     this.controlsLayer.style.display = this.activeModal || this.guideActive ? 'none' : 'block';
   }
 
@@ -1816,7 +1843,10 @@ export class UIManager {
       <div class="setting-row"><span>Performance Mode</span><input type="checkbox" id="set-perf" ${s.performanceMode ? 'checked' : ''} /></div>
       <div class="setting-row">
         <span>Village Guide</span>
-        <button class="btn btn-secondary btn-sm" id="btn-replay-guide">Replay Story & Shop Tour</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button class="btn btn-primary btn-sm" id="btn-replay-walkthrough">Replay 3D Arrow Guide</button>
+          <button class="btn btn-secondary btn-sm" id="btn-replay-guide">Photo Story Tour</button>
+        </div>
       </div>
       <div class="setting-row">
         <span>Save Data</span>
@@ -2146,6 +2176,12 @@ export class UIManager {
       this.game.save.data.settings.performanceMode = perf.checked;
       this.game.applySettings();
       this.game.save.scheduleSave();
+    });
+
+    this.modalHost.querySelector('#btn-replay-walkthrough')?.addEventListener('click', () => {
+      this.closeModal();
+      if (this.mode !== 'lobby') this.game.enterLobby();
+      this.game.startWalkthrough();
     });
 
     this.modalHost.querySelector('#btn-replay-guide')?.addEventListener('click', () => {

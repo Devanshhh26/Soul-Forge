@@ -1291,3 +1291,99 @@ body,
   .guide-body { font-size: 12.5px; line-height: 1.38; }
   .guide-tip { font-size: 11px; padding: 4px 8px; }
 }
+
+/* Live 3D Guided Walkthrough Objective Banner (non-blocking!) */
+.walkthrough-banner {
+  position: fixed;
+  top: max(62px, calc(env(safe-area-inset-top) + 54px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  background: linear-gradient(180deg, rgba(14, 18, 28, 0.92), rgba(9, 12, 18, 0.88));
+  border: 1.5px solid #fbbf24;
+  border-radius: 10px;
+  padding: 7px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(5px);
+  z-index: 24;
+  pointer-events: none;
+}
+
+.wt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wt-step {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.wt-dist {
+  font-size: 10px;
+  font-weight: 800;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.wt-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.wt-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: #f8fafc;
+  background: rgba(30, 38, 54, 0.95);
+}
+
+.wt-btn.wt-next {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  border-color: #fde68a;
+  color: #111319;
+}
+
+.wt-btn:active {
+  transform: scale(0.95);
+}
+
+.wt-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.wt-desc {
+  font-size: 11.5px;
+  line-height: 1.32;
+  color: #cbd5e1;
+}
+
+@media (max-width: 720px) {
+  .walkthrough-banner {
+    top: max(76px, calc(env(safe-area-inset-top) + 68px));
+    padding: 5px 9px;
+    width: min(370px, calc(100vw - 20px));
+  }
+  .wt-title { font-size: 12px; }
+  .wt-desc { font-size: 10.5px; line-height: 1.26; }
+}

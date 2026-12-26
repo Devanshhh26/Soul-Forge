@@ -9,6 +9,7 @@ import { VFXPool } from '../combat/VFXPool';
 import { Player, type ActiveSwing } from '../player/Player';
 import { ArenaBuilder } from '../world/ArenaBuilder';
 import { LobbyWorld, type LobbyNPC } from '../world/Lobby';
+import { GuidePath } from '../world/GuidePath';
 import { buildPetMesh, updatePetRig, type PetRig } from '../world/PetBuilder';
 import { resolveWorldCollisions } from '../world/Colliders';
 import { getSkyDomeTexture } from '../world/ProceduralTextures';
@@ -71,6 +72,25 @@ export interface HUDSnapshot {
   nearbyNPC: { id: NPCId; name: string; role: string; icon: string; duelDifficulty?: string; duelId?: string } | null;
   nearbyVillager: { id: string; name: string; difficulty: string } | null;
   lockedTargetName: string | null;
+  walkthrough: {
+    step: number;
+    total: number;
+    title: string;
+    role: string;
+    desc: string;
+    accent: string;
+    dist: number;
+  } | null;
+}
+
+interface WalkthroughStop {
+  id: string;
+  title: string;
+  role: string;
+  desc: string;
+  accent: string;
+  pos: THREE.Vector3;
+  arriveDist: number;
 }
 
 interface PendingSpellStrike {
@@ -100,6 +120,10 @@ export class Game {
   private hemiLight: THREE.HemisphereLight;
 
   private lobby: LobbyWorld;
+  private guidePath: GuidePath;
+  private walkthroughActive = false;
+  private walkthroughIndex = 0;
+  private walkthroughStops: WalkthroughStop[] = [];
   private arena: ArenaBuilder;
   private skyDome: THREE.Mesh;
   private cloudGroup = new THREE.Group();
@@ -235,6 +259,78 @@ export class Game {
 
     this.lobby = new LobbyWorld();
     this.scene.add(this.lobby.group);
+
+    this.guidePath = new GuidePath();
+    this.scene.add(this.guidePath.group);
+
+    const npcPos = (id: NPCId, fallback: THREE.Vector3) =>
+      this.lobby.npcs.find((n) => n.id === id)?.pos.clone() ?? fallback;
+
+    this.walkthroughStops = [
+      {
+        id: 'blacksmith',
+        title: 'Master Kuro — Forge',
+        role: '1 · Forge Power',
+        desc: 'Bring loot from the portal to forge stronger swords & protective Armor, Knee Pads, and Hand Guards.',
+        accent: '#f97316',
+        pos: npcPos('blacksmith', new THREE.Vector3(-18.2, 0, -4.0)),
+        arriveDist: 4.8,
+      },
+      {
+        id: 'weapon_merchant',
+        title: 'Rina Steel — Weapon Shop',
+        role: '2 · Earn Coins',
+        desc: 'Sell the swords you forge to earn gold coins — and buy starter defensive gear here!',
+        accent: '#fbbf24',
+        pos: npcPos('weapon_merchant', new THREE.Vector3(15.2, 0, 10.6)),
+        arriveDist: 4.8,
+      },
+      {
+        id: 'material_merchant',
+        title: 'Torin — Material Merchant',
+        role: '3 · Trade Loot',
+        desc: 'Buy missing ores and crystals, or cash out spare materials fast with Sell All.',
+        accent: '#2dd4bf',
+        pos: npcPos('material_merchant', new THREE.Vector3(-12.2, 0, -16.5)),
+        arriveDist: 4.8,
+      },
+      {
+        id: 'magic_merchant',
+        title: 'Sage Lyra — Magic Shop',
+        role: '4 · Unlock Magic',
+        desc: 'Spend coins earned from forged swords to unlock & upgrade Fireball, Ice Shards, Lightning, and more!',
+        accent: '#a855f7',
+        pos: npcPos('magic_merchant', new THREE.Vector3(18.2, 0, -4.0)),
+        arriveDist: 4.8,
+      },
+      {
+        id: 'pet_shop',
+        title: 'Mina — Pets Shop',
+        role: '5 · Adopt Pets',
+        desc: 'Adopt rare 3D companion pets for big jumps, speed, temporary invisibility, and combat powers!',
+        accent: '#4ade80',
+        pos: npcPos('pet_shop', new THREE.Vector3(13.2, 0, -16.4)),
+        arriveDist: 4.8,
+      },
+      {
+        id: 'duels',
+        title: 'Village Plaza — NPC Duels',
+        role: '6 · Train Skills',
+        desc: 'Challenge strolling villagers (E) or shopkeepers (R) to 1v1 duels to master combos & earn bonus loot!',
+        accent: '#ef4444',
+        pos: new THREE.Vector3(0, 0, 7.2),
+        arriveDist: 4.4,
+      },
+      {
+        id: 'level_guide',
+        title: 'Realm Portal — Save the Village!',
+        role: '7 · Your Mission',
+        desc: 'After dark, monsters pour from this portal to haunt Soulforge Village! Enter inside, defeat every wave & boss, and return with loot to protect your home.',
+        accent: '#38bdf8',
+        pos: npcPos('level_guide', new THREE.Vector3(0, 0, -22.2)),
+        arriveDist: 5.2,
+      },
+    ];
 
     this.arena = new ArenaBuilder();
     this.arena.group.visible = false;
@@ -546,7 +642,53 @@ export class Game {
 
     this.audio.setMusicTrack('lobby');
     this.setUIBlocked(true);
+    this.guidePath.setTarget(null);
     this.hooks.onModeChange('menu');
+    this.emitHUD();
+  }
+
+  startWalkthrough(): void {
+    this.walkthroughActive = true;
+    this.walkthroughIndex = 0;
+    const stop = this.walkthroughStops[0];
+    this.guidePath.setTarget(stop?.pos ?? null, stop?.accent ?? '#fbbf24');
+    this.emitHUD();
+  }
+
+  advanceWalkthrough(): void {
+    if (!this.walkthroughActive) return;
+    this.walkthroughIndex += 1;
+    if (this.walkthroughIndex >= this.walkthroughStops.length) {
+      this.finishWalkthrough(true);
+      return;
+    }
+    const next = this.walkthroughStops[this.walkthroughIndex];
+    this.guidePath.setTarget(next.pos, next.accent);
+    this.audio.playUI();
+    this.vfx.spawnRing(next.pos, next.accent, 0.8, 4.2, 0.48);
+    this.hooks.onToast(`Next stop: ${next.title}`, 'info');
+    this.emitHUD();
+  }
+
+  skipWalkthrough(): void {
+    if (!this.walkthroughActive) return;
+    this.finishWalkthrough(false);
+  }
+
+  private finishWalkthrough(completed: boolean): void {
+    this.walkthroughActive = false;
+    this.guidePath.setTarget(null);
+    if (!this.save.data.hasCompletedWalkthrough) {
+      this.save.data.hasCompletedWalkthrough = true;
+      this.save.scheduleSave();
+    }
+    if (completed) {
+      this.audio.playVictory();
+      this.hooks.onToast('Village tour complete! Enter the Realm Portal when ready.', 'good');
+    } else {
+      this.audio.playUI();
+      this.hooks.onToast('Guide skipped — replay anytime in Menu → Settings.', 'info');
+    }
     this.emitHUD();
   }
 
@@ -582,6 +724,12 @@ export class Game {
     this.camDist = 12.6;
     this.audio.setMusicTrack('lobby');
     this.setUIBlocked(false);
+    if (!this.save.data.hasCompletedWalkthrough) {
+      this.startWalkthrough();
+    } else {
+      this.walkthroughActive = false;
+      this.guidePath.setTarget(null);
+    }
     this.hooks.onModeChange('lobby');
     this.emitHUD();
   }
@@ -614,6 +762,7 @@ export class Game {
     this.clearPendingStrikes();
 
     this.lobby.group.visible = false;
+    this.guidePath.setTarget(null);
     this.arena.build(level);
     this.arena.group.visible = true;
 
@@ -685,6 +834,7 @@ export class Game {
     this.clearPendingStrikes();
 
     this.lobby.group.visible = false;
+    this.guidePath.setTarget(null);
     this.arena.build(level);
     this.arena.group.visible = true;
 
@@ -1516,6 +1666,17 @@ export class Game {
     if (this.mode === 'lobby') {
       this.nearbyNPC = this.lobby.getClosestNPC(this.player.pos, GAME_CONFIG.playerBaseStats.interactRadius);
       this.nearbyVillager = this.nearbyNPC ? null : this.lobby.getClosestVillagerDuelist(this.player.pos, 4.2);
+
+      if (this.walkthroughActive && !this.uiBlocked) {
+        const stop = this.walkthroughStops[this.walkthroughIndex];
+        if (stop) {
+          this.guidePath.update(dt, this.player.pos);
+          const dist = Math.hypot(this.player.pos.x - stop.pos.x, this.player.pos.z - stop.pos.z);
+          if (dist <= stop.arriveDist && this.walkthroughIndex < this.walkthroughStops.length - 1) {
+            this.advanceWalkthrough();
+          }
+        }
+      }
     } else {
       this.nearbyNPC = null;
       this.nearbyVillager = null;
@@ -1706,6 +1867,21 @@ export class Game {
         ? { id: this.nearbyVillager.id, name: this.nearbyVillager.name, difficulty: this.nearbyVillager.difficulty }
         : null,
       lockedTargetName: this.lockedTarget && this.lockedTarget.state !== 'dead' ? this.lockedTarget.def.name : null,
+      walkthrough:
+        this.mode === 'lobby' && this.walkthroughActive && this.walkthroughStops[this.walkthroughIndex]
+          ? (() => {
+              const st = this.walkthroughStops[this.walkthroughIndex];
+              return {
+                step: this.walkthroughIndex + 1,
+                total: this.walkthroughStops.length,
+                title: st.title,
+                role: st.role,
+                desc: st.desc,
+                accent: st.accent,
+                dist: Math.max(0, Math.round(Math.hypot(this.player.pos.x - st.pos.x, this.player.pos.z - st.pos.z))),
+              };
+            })()
+          : null,
     });
   }
 

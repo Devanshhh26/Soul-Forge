@@ -43,6 +43,7 @@ export function createDefaultSave(): SaveData {
     ownedPets: [],
     equippedPetId: null,
     hasSeenTutorial: false,
+    hasCompletedWalkthrough: false,
     duelWins: {},
     settings: {
       sfxVolume: 0.75,
@@ -221,6 +222,7 @@ function sanitizeSave(raw: unknown): SaveData {
     ownedPets: Array.from(ownedPetsSet),
     equippedPetId,
     hasSeenTutorial: Boolean(d.hasSeenTutorial),
+    hasCompletedWalkthrough: Boolean(d.hasCompletedWalkthrough),
     duelWins,
     settings,
     stats,

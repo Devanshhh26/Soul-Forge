@@ -274,6 +274,7 @@ export interface SaveData {
   ownedPets: string[];
   equippedPetId: string | null;
   hasSeenTutorial: boolean;
+  hasCompletedWalkthrough: boolean;
   duelWins: Record<string, number>;
   settings: GameSettings;
   stats: PlayerStatsRecord;
